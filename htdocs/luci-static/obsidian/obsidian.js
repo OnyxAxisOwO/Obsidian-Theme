@@ -11,7 +11,7 @@
 	if (window.__obsidianControlCenter) return;
 	window.__obsidianControlCenter = true;
 
-	var VERSION = "1.0.8";
+	var VERSION = "1.0.9";
 	var GITHUB = "https://github.com/OnyxAxisOwO/Obsidian-Theme";
 
 	var root = document.documentElement;
@@ -110,29 +110,49 @@
 
 	var WALLPAPERS = [
 		{ id: "auto", name: "无", value: "",
-		  thumb: "linear-gradient(135deg,#f1f1f2 0 50%,#111113 50% 100%)" },
-		{ id: "aurora", name: "极光",
-		  value: "radial-gradient(at 12% 18%,#e9efff 0,transparent 55%),radial-gradient(at 86% 12%,#ffe7f1 0,transparent 50%),radial-gradient(at 78% 86%,#e4fbff 0,transparent 52%),radial-gradient(at 22% 82%,#efe9ff 0,transparent 55%),linear-gradient(135deg,#f5f7fb,#eef1f8)" },
-		{ id: "midnight", name: "午夜",
-		  value: "radial-gradient(at 20% 20%,#26365f 0,transparent 55%),radial-gradient(at 82% 26%,#3d2360 0,transparent 52%),radial-gradient(at 78% 88%,#0e3340 0,transparent 50%),linear-gradient(135deg,#0b0d14,#151a2c)" },
-		{ id: "sky", name: "晴空",
-		  value: "linear-gradient(160deg,#9ec9ff,#d7e9ff 55%,#eef5ff)" },
-		{ id: "sunset", name: "日落",
-		  value: "linear-gradient(160deg,#ff9a8b 0,#ff6a88 48%,#ff99ac 100%)" },
-		{ id: "grape", name: "葡萄",
-		  value: "linear-gradient(160deg,#6d6cff,#9a6bff 50%,#d18bff)" },
-		{ id: "mint", name: "薄荷",
-		  value: "radial-gradient(at 18% 20%,#c6ffe6 0,transparent 60%),linear-gradient(160deg,#9ff5cf,#c8ffe6 55%,#e6fff4)" },
-		{ id: "ocean", name: "深海",
-		  value: "linear-gradient(160deg,#1a5276 0,#2193b0 50%,#6dd5ed 100%)" },
-		{ id: "sand", name: "暖沙",
-		  value: "linear-gradient(160deg,#f6d365 0,#fda085 100%)" },
+		  thumb: "linear-gradient(145deg,#eef2f1,#fafbfa)" },
+		/* Wallpaper presets are intentionally low-saturation ambient surfaces.
+		   They support long-form administration rather than competing with it. */
+		{ id: "aurora", name: "晨雾",
+		  value: "radial-gradient(at 10% 15%,#e7eeea 0,transparent 48%),radial-gradient(at 88% 18%,#e9edf3 0,transparent 46%),radial-gradient(at 72% 88%,#e5eeec 0,transparent 52%),linear-gradient(135deg,#f4f6f4,#e9edec)" },
+		{ id: "midnight", name: "夜幕",
+		  value: "radial-gradient(at 18% 16%,#273842 0,transparent 50%),radial-gradient(at 82% 82%,#1b3338 0,transparent 52%),linear-gradient(135deg,#10181c,#1b2428)" },
+		{ id: "sky", name: "雾蓝",
+		  value: "radial-gradient(at 78% 12%,#dce7eb 0,transparent 48%),linear-gradient(160deg,#e8eff0,#d7e2e4 58%,#eff2f1)" },
+		{ id: "sunset", name: "陶土",
+		  value: "radial-gradient(at 16% 88%,#dec9bd 0,transparent 50%),linear-gradient(160deg,#eee4dd,#dfcfc4 56%,#f1ebe6)" },
+		{ id: "grape", name: "灰紫",
+		  value: "radial-gradient(at 82% 14%,#d8d2e0 0,transparent 48%),linear-gradient(160deg,#ebe9ee,#d8d4de 58%,#e6e5e9)" },
+		{ id: "mint", name: "苔藓",
+		  value: "radial-gradient(at 18% 20%,#dbe7dd 0,transparent 52%),linear-gradient(160deg,#edf2ed,#d8e2da 58%,#e8efea)" },
+		{ id: "ocean", name: "深湾",
+		  value: "radial-gradient(at 84% 10%,#315966 0,transparent 48%),linear-gradient(160deg,#172a30,#29424a 58%,#20363c)" },
+		{ id: "sand", name: "砂岩",
+		  value: "radial-gradient(at 14% 14%,#eee4d5 0,transparent 48%),linear-gradient(160deg,#e5d8c6,#cdbca8 58%,#e6ddd1)" },
 		{ id: "graphite", name: "石墨",
-		  value: "linear-gradient(160deg,#3a3a3f,#1c1c20)" }
+		  value: "radial-gradient(at 78% 12%,#41494a 0,transparent 46%),linear-gradient(160deg,#2b3031,#171b1c)" }
 	];
+	/* Presets used to be stored as their complete CSS value. Keep existing
+	   installations on the matching new ambient preset after an upgrade. */
+	var LEGACY_WALLPAPERS = {
+		"radial-gradient(at 12% 18%,#e9efff 0,transparent 55%),radial-gradient(at 86% 12%,#ffe7f1 0,transparent 50%),radial-gradient(at 78% 86%,#e4fbff 0,transparent 52%),radial-gradient(at 22% 82%,#efe9ff 0,transparent 55%),linear-gradient(135deg,#f5f7fb,#eef1f8)": WALLPAPERS[1].value,
+		"radial-gradient(at 20% 20%,#26365f 0,transparent 55%),radial-gradient(at 82% 26%,#3d2360 0,transparent 52%),radial-gradient(at 78% 88%,#0e3340 0,transparent 50%),linear-gradient(135deg,#0b0d14,#151a2c)": WALLPAPERS[2].value,
+		"linear-gradient(160deg,#9ec9ff,#d7e9ff 55%,#eef5ff)": WALLPAPERS[3].value,
+		"linear-gradient(160deg,#ff9a8b 0,#ff6a88 48%,#ff99ac 100%)": WALLPAPERS[4].value,
+		"linear-gradient(160deg,#6d6cff,#9a6bff 50%,#d18bff)": WALLPAPERS[5].value,
+		"radial-gradient(at 18% 20%,#c6ffe6 0,transparent 60%),linear-gradient(160deg,#9ff5cf,#c8ffe6 55%,#e6fff4)": WALLPAPERS[6].value,
+		"linear-gradient(160deg,#1a5276 0,#2193b0 50%,#6dd5ed 100%)": WALLPAPERS[7].value,
+		"linear-gradient(160deg,#f6d365 0,#fda085 100%)": WALLPAPERS[8].value,
+		"linear-gradient(160deg,#3a3a3f,#1c1c20)": WALLPAPERS[9].value
+	};
+	function migrateWallpaper(v) {
+		var migrated = LEGACY_WALLPAPERS[v];
+		if (migrated) { lsSet(KEY.wallpaper, migrated); return migrated; }
+		return v;
+	}
 
-	var WIDTHS = [["1320px", "标准"], ["1600px", "宽"], ["100%", "全宽"]];
-	var DEFAULT_WIDTH = "1320px";
+	var WIDTHS = [["760px", "极窄"], ["1040px", "窄"], ["1320px", "标准"], ["1600px", "宽"], ["100%", "全宽"]];
+	var DEFAULT_WIDTH = "760px";
 	var WPFITS = [["cover", "填充"], ["contain", "适应"], ["stretch", "拉伸"], ["tile", "平铺"], ["center", "居中"]];
 	var DEFAULT_FIT = "cover";
 
@@ -278,7 +298,10 @@
 		var swatchEls = {};
 		ACCENTS.forEach(function (a) {
 			var isMono = !a.value;
-			var bg = isMono ? "linear-gradient(135deg,#1d1d1f 0 50%,#f2f2f2 50% 100%)" : a.value;
+			/* Keep the neutral preset a complete, solid swatch like the other
+			   colours. The former diagonal black/white split read as a clipped
+			   half-circle in the compact control panel. */
+			var bg = isMono ? "#1d1d1f" : a.value;
 			var ring = isMono ? "var(--ob-text-3)" : a.value;
 			var s = el("button", { type: "button", "class": "ob-swatch", title: a.name, "aria-pressed": "false",
 				style: "background:" + bg + ";color:" + ring });
@@ -514,7 +537,9 @@
 		function hydrate() {
 			appSeg.reflect(lsGet(KEY.appearance, "auto"));
 			reflectAccent(lsGet(KEY.accent, ""));
-			var wp = lsGet(KEY.wallpaper, ""); reflectWallpaper(WALLPAPERS.some(function (w) { return w.value === wp; }) ? wp : "");
+			var wp = migrateWallpaper(lsGet(KEY.wallpaper, ""));
+			applyWallpaper(wp);
+			reflectWallpaper(WALLPAPERS.some(function (w) { return w.value === wp; }) ? wp : "");
 			var blur = parseInt(lsGet(KEY.blur, "0"), 10) || 0; blurRange.value = blur; blurVal.textContent = blur + "px";
 			var dim = Math.round((parseFloat(lsGet(KEY.dim, "0")) || 0) * 100); dimRange.value = dim; dimVal.textContent = dim + "%";
 			widthSeg.reflect(lsGet(KEY.width, DEFAULT_WIDTH));

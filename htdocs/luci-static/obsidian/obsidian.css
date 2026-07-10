@@ -28,26 +28,26 @@
 	--ob-on-accent: #ffffff;
 
 	/* Corner radii */
-	--ob-radius-sm: 8px;
-	--ob-radius: 9px;
-	--ob-radius-lg: 12px;
-	--ob-radius-xl: 16px;
+	--ob-radius-sm: 9px;
+	--ob-radius: 11px;
+	--ob-radius-lg: 14px;
+	--ob-radius-xl: 20px;
 	--ob-radius-pill: 980px;
 
 	/* Content column width — adjustable from the Settings panel */
-	--ob-content-width: 1320px;
+	--ob-content-width: 760px;
 
 	/* Surfaces (light) — clean white cards on a soft grey page */
-	--ob-bg: #f2f2f5;
+	--ob-bg: #f4f7f8;
 	--ob-card: #ffffff;
-	--ob-card-2: #f3f3f6;
+	--ob-card-2: #eef2f3;
 	--ob-card-strong: #ffffff;
-	--ob-bar: rgba(248, 248, 250, .82);
+	--ob-bar: rgba(250, 252, 252, .82);
 	--ob-elevated: #ffffff;
-	--ob-hairline: #e6e6ea;
-	--ob-hairline-strong: #d6d6dc;
-	--ob-fill: #f2f2f5;
-	--ob-fill-hover: #e9e9ee;
+	--ob-hairline: #e0e6e7;
+	--ob-hairline-strong: #cad3d5;
+	--ob-fill: #eef2f3;
+	--ob-fill-hover: #e4eaeb;
 
 	/* Text (light) */
 	--ob-text: #0a0a0a;
@@ -56,8 +56,10 @@
 
 	--ob-glass-blur: 12px;
 
-	--ob-shadow-1: none;
-	--ob-shadow-2: 0 10px 34px rgba(0, 0, 0, .14);
+	/* PageDye-inspired surface elevation: restrained enough for a router UI,
+	   but gives panels and floating controls a clearer reading order. */
+	--ob-shadow-1: 0 1px 2px rgba(18, 30, 34, .045), 0 2px 7px rgba(18, 30, 34, .025);
+	--ob-shadow-2: 0 16px 40px rgba(18, 30, 34, .15), 0 3px 12px rgba(18, 30, 34, .06);
 	--ob-ring: 0 0 0 0 transparent;
 
 	/* Wallpaper — fixed background layer. Default matches the page bg. */
@@ -106,22 +108,23 @@
 	--ob-accent-soft: #262626;
 	--ob-on-accent: #000000;
 
-	--ob-bg: #050505;
-	--ob-card: #121212;
-	--ob-card-2: #1b1b1b;
-	--ob-card-strong: #1e1e1e;
-	--ob-bar: rgba(7, 7, 7, .82);
-	--ob-elevated: #181818;
-	--ob-hairline: #2e2e2e;
-	--ob-hairline-strong: #3d3d3d;
-	--ob-fill: #1b1b1b;
-	--ob-fill-hover: #272727;
+	--ob-bg: #0d1416;
+	--ob-card: #182124;
+	--ob-card-2: #202b2e;
+	--ob-card-strong: #263236;
+	--ob-bar: rgba(13, 20, 22, .82);
+	--ob-elevated: #202a2d;
+	--ob-hairline: #344246;
+	--ob-hairline-strong: #4a5a5e;
+	--ob-fill: #202b2e;
+	--ob-fill-hover: #2b383c;
 
 	--ob-text: #f5f5f5;
 	--ob-text-2: #b4b4b4;
 	--ob-text-3: #82828a;
 
-	--ob-shadow-2: 0 10px 34px rgba(0, 0, 0, .7);
+	--ob-shadow-1: 0 1px 2px rgba(0, 0, 0, .24), 0 2px 7px rgba(0, 0, 0, .12);
+	--ob-shadow-2: 0 18px 46px rgba(0, 0, 0, .56), 0 4px 14px rgba(0, 0, 0, .3);
 
 	--ob-wallpaper: linear-gradient(var(--ob-bg), var(--ob-bg));
 
@@ -187,7 +190,7 @@ body {
 }
 :root[data-has-wallpaper] .tabs,
 :root[data-has-wallpaper] .cbi-tabmenu {
-	background: color-mix(in srgb, var(--ob-card-2) 72%, transparent);
+	background: color-mix(in srgb, var(--ob-card-strong) 72%, transparent);
 	-webkit-backdrop-filter: blur(22px) saturate(150%);
 	backdrop-filter: blur(22px) saturate(150%);
 }
@@ -242,7 +245,7 @@ header .brand {
 	align-items: center;
 	gap: 10px;
 	color: var(--ob-text);
-	font-weight: 600;
+	font-weight: 650;
 	font-size: 16px;
 	letter-spacing: .2px;
 	padding: 6px 4px;
@@ -259,7 +262,8 @@ header .ob-brand-logo {
 	flex: 0 0 auto;
 }
 
-/* Top navigation (#topmenu .nav) → translucent pill items */
+/* Top navigation: compact rounded rectangles keep hierarchy clear without
+   turning every navigation item into a Material-style capsule. */
 header .nav { margin: 0; display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
 .nav > li { list-style: none; }
 .nav a, .nav a.menu {
@@ -269,7 +273,7 @@ header .nav { margin: 0; display: flex; align-items: center; gap: 2px; flex-wrap
 	font-size: 13.5px;
 	font-weight: 500;
 	padding: 7px 12px;
-	border-radius: var(--ob-radius-pill);
+	border-radius: var(--ob-radius-sm);
 	text-decoration: none;
 	line-height: 1;
 	transition: background .18s var(--ob-ease), color .18s var(--ob-ease);
@@ -278,6 +282,7 @@ header .nav { margin: 0; display: flex; align-items: center; gap: 2px; flex-wrap
 .nav .active > a, .nav .active > a.menu {
 	background: var(--ob-accent-soft);
 	color: var(--ob-text);
+	font-weight: 600;
 }
 /* Dropdown caret — base draws a white triangle nudged down by margin-top:8px,
    so it's invisible in light mode and not vertically centred. Fix both. */
@@ -345,7 +350,7 @@ header .nav { margin: 0; display: flex; align-items: center; gap: 2px; flex-wrap
 	font-size: 12.5px;
 	font-weight: 500;
 	padding: 5px 11px;
-	border-radius: var(--ob-radius-pill);
+	border-radius: var(--ob-radius-sm);
 	background: var(--ob-fill);
 	border: none;
 	text-decoration: none;
@@ -361,24 +366,24 @@ header [data-indicator][data-style="active"] {
 /* ----------------------------------------------------------------------------
    4. Main content layout
 ---------------------------------------------------------------------------- */
-/* The content column. Width follows the Settings value across ALL page shells:
-   classic static pages (#maincontent.container / .container) AND client-rendered
-   LuCI views, where #maincontent has no .container class and content lives in #view. */
+/* The content column. This needs an explicit width rather than only max-width:
+   body is a column flex container and auto-sized items with auto side margins
+   shrink to their contents, making the Width setting appear to do nothing. */
 #maincontent.container,
 #maincontent,
-#maincontent > #view,
 .container {
-	max-width: var(--ob-content-width);
-	width: auto;
+	width: min(100%, var(--ob-content-width));
+	max-width: none;
 	margin: 0 auto;
 	background: transparent;
+	box-sizing: border-box;
 }
 #maincontent.container,
 #maincontent,
 .container {
 	padding: 30px max(24px, env(safe-area-inset-left)) 96px;
 }
-#maincontent > #view { padding: 0; }
+#maincontent > #view { width: 100%; max-width: none; padding: 0; }
 
 /* Inner LuCI wrappers must not re-cap the width, or some app pages (dockerman,
    appfilter, dropbear, status views) stay narrow even at 宽 / 全宽. The login
@@ -426,13 +431,13 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
 .tabs, .cbi-tabmenu {
 	display: inline-flex;
 	flex-wrap: wrap;
-	gap: 2px;
+	gap: 3px;
 	padding: 3px;
 	margin: 0 0 4px;
 	border: none !important;
-	border-radius: var(--ob-radius);
-	background: var(--ob-card-2);
-	box-shadow: inset 0 0 0 1px var(--ob-hairline);
+	border-radius: 999px;
+	background: var(--ob-card-strong);
+	box-shadow: inset 0 0 0 1.5px var(--ob-accent);
 	list-style: none;
 	max-width: 100%;
 }
@@ -456,8 +461,8 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
 	color: var(--ob-text-2);
 	font-size: 13px;
 	font-weight: 550;
-	padding: 6px 13px;
-	border-radius: calc(var(--ob-radius) - 3px);
+	padding: 6px 16px;
+	border-radius: 999px;
 	text-decoration: none;
 	white-space: nowrap;
 	overflow: visible;
@@ -470,9 +475,9 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
 .cbi-tabmenu > li.cbi-tab-disabled:hover > a { color: var(--ob-text); background: var(--ob-fill); }
 .tabs > li.active > a,
 .cbi-tabmenu > li.cbi-tab > a {
-	background: var(--ob-card-strong);
-	color: var(--ob-text);
-	box-shadow: inset 0 0 0 1px var(--ob-hairline-strong);
+	background: var(--ob-accent);
+	color: var(--ob-on-accent);
+	box-shadow: none;
 }
 .cbi-tabmenu > li.cbi-tab-disabled > a { color: var(--ob-text-2); background: none; }
 
@@ -488,8 +493,8 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
 	background: var(--ob-card);
 	border: 1px solid var(--ob-hairline);
 	border-radius: var(--ob-radius-lg);
-	box-shadow: none;
-	padding: 22px 26px;
+	box-shadow: var(--ob-shadow-1);
+	padding: 24px;
 	margin: 0 0 22px;
 }
 /* Avoid nested cards stacking up */
@@ -509,7 +514,7 @@ legend, .cbi-section > h3, .cbi-section-node + h3, .cbi-section > legend {
 	font-size: 16px;
 	font-weight: 650;
 	padding: 0;
-	margin: 0 0 14px;
+	margin: 0 0 16px;
 	color: var(--ob-text);
 }
 
@@ -520,7 +525,7 @@ legend, .cbi-section > h3, .cbi-section-node + h3, .cbi-section > legend {
 .cbi-value {
 	display: block;
 	margin: 0;
-	padding: 16px 0;
+	padding: 17px 0;
 	border: none;
 	border-bottom: 1px solid var(--ob-hairline);
 	text-align: left;
@@ -538,7 +543,7 @@ legend, .cbi-section > h3, .cbi-section-node + h3, .cbi-section > legend {
 	max-width: none;
 	text-align: left;
 	padding: 0;
-	margin: 0 0 9px;
+	margin: 0 0 8px;
 	color: var(--ob-text);
 	font-weight: 550;
 	font-size: 13px;
@@ -588,8 +593,8 @@ input[type="datetime-local"], input[type="time"], select, textarea,
 	border: 1px solid var(--ob-hairline);
 	border-radius: var(--ob-radius-sm);
 	padding: 8px 11px;
-	min-height: 34px;
-	box-shadow: none;
+	min-height: 40px;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28);
 	outline: none;
 	transition: border-color .18s var(--ob-ease), box-shadow .18s var(--ob-ease), background .18s var(--ob-ease);
 	box-sizing: border-box;
@@ -602,7 +607,7 @@ input[type="email"]:focus, input[type="url"]:focus, input[type="number"]:focus,
 select:focus, textarea:focus, .cbi-input-text:focus, .cbi-dropdown:focus-within {
 	background: var(--ob-card-strong);
 	border-color: var(--ob-accent);
-	box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--ob-accent) 28%, transparent);
+	box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--ob-accent) 22%, transparent);
 }
 
 select {
@@ -635,19 +640,19 @@ textarea.cbi-input-text, .cbi-input-textarea, pre, code, .cbi-section-table code
 	border: 1px solid var(--ob-hairline);
 	border-radius: var(--ob-radius-sm);
 	padding: 9px 16px;
-	min-height: 34px;
+	min-height: 40px;
 	cursor: pointer;
 	text-decoration: none;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	gap: 6px;
-	transition: transform .12s var(--ob-ease), background .18s var(--ob-ease),
+	transition: transform .14s var(--ob-ease), background .18s var(--ob-ease),
 		box-shadow .18s var(--ob-ease), filter .18s var(--ob-ease);
 }
 .btn:hover, .cbi-button:hover, button:hover,
-input[type="submit"]:hover, input[type="button"]:hover { background: var(--ob-fill-hover); }
-.btn:active, .cbi-button:active, button:active { transform: scale(.97); }
+input[type="submit"]:hover, input[type="button"]:hover { background: var(--ob-fill-hover); transform: translateY(-1px); }
+.btn:active, .cbi-button:active, button:active { transform: translateY(0) scale(.98); }
 
 /* Focus → clean accent ring (base used a blue 82,168,236 glow). */
 .btn:focus, .btn:focus-visible, .cbi-button:focus, .cbi-button:focus-visible,
@@ -676,12 +681,13 @@ input:hover, textarea:hover, select:hover, .cbi-dropdown:hover {
 	color: var(--ob-on-accent) !important;
 	background: var(--ob-accent) !important;
 	border-color: transparent !important;
-	box-shadow: none;
+	box-shadow: 0 2px 5px color-mix(in srgb, var(--ob-accent) 20%, transparent);
 }
 .btn.primary:hover, .cbi-button-action:hover, .cbi-button-apply:hover,
 .cbi-button-positive:hover, .cbi-button-add:hover {
 	background: var(--ob-accent) !important;
 	filter: brightness(1.06);
+	box-shadow: 0 5px 12px color-mix(in srgb, var(--ob-accent) 25%, transparent) !important;
 }
 
 /* "保存" is a SECONDARY action. Base styles the save-after-apply with a neutral
@@ -736,7 +742,7 @@ input:hover, textarea:hover, select:hover, .cbi-dropdown:hover {
 	background: transparent;
 }
 .th, .td, th, td {
-	padding: 10px 12px;
+	padding: 12px;
 	border: none;
 	border-bottom: .5px solid var(--ob-hairline);
 	font-size: 13px;
@@ -745,6 +751,7 @@ input:hover, textarea:hover, select:hover, .cbi-dropdown:hover {
 	vertical-align: middle;
 }
 .thead .th, thead th, .cbi-section-table-titles .th {
+	background: color-mix(in srgb, var(--ob-fill) 72%, transparent);
 	color: var(--ob-text-3);
 	font-weight: 600;
 	font-size: 11.5px;
@@ -753,7 +760,7 @@ input:hover, textarea:hover, select:hover, .cbi-dropdown:hover {
 	border-bottom: .5px solid var(--ob-hairline-strong);
 }
 .tr:last-child .td, tr:last-child td { border-bottom: none; }
-.tr:hover, tbody tr:hover { background: var(--ob-fill); }
+.tr:hover, tbody tr:hover { background: color-mix(in srgb, var(--ob-accent) 5%, var(--ob-fill)); }
 .tr.cbi-rowstyle-2, .cbi-rowstyle-2 { background: transparent; }
 .tr.table-titles, .tr.cbi-section-table-titles { background: transparent; }
 caption { color: var(--ob-text); font-weight: 650; text-align: left; padding: 0 0 10px; }
@@ -910,7 +917,10 @@ footer .ob-footer-mark { font-weight: 600; color: var(--ob-text-3); }
 }
 .ob-panel-title { font-size: 19px; font-weight: 700; color: var(--ob-text); letter-spacing: -.2px; }
 .ob-panel-close {
+	box-sizing: border-box;
 	width: 30px; height: 30px;
+	min-width: 0; min-height: 0;
+	padding: 0;
 	display: grid; place-items: center;
 	border-radius: 50%;
 	border: none;
@@ -918,6 +928,7 @@ footer .ob-footer-mark { font-weight: 600; color: var(--ob-text-3); }
 	color: var(--ob-text-2);
 	cursor: pointer;
 	font-size: 16px;
+	line-height: 1;
 	transition: background .18s var(--ob-ease), transform .12s var(--ob-ease);
 }
 .ob-panel-close:hover { background: var(--ob-fill-hover); }
@@ -945,10 +956,11 @@ footer .ob-footer-mark { font-weight: 600; color: var(--ob-text-3); }
 	display: grid;
 	grid-auto-flow: column;
 	grid-auto-columns: 1fr;
-	gap: 2px;
+	gap: 3px;
 	padding: 3px;
-	background: var(--ob-fill);
-	border-radius: 11px;
+	background: var(--ob-card-strong);
+	box-shadow: inset 0 0 0 1.5px var(--ob-accent);
+	border-radius: 999px;
 }
 .ob-seg button {
 	border: none;
@@ -957,31 +969,40 @@ footer .ob-footer-mark { font-weight: 600; color: var(--ob-text-3); }
 	font-size: 13px;
 	font-weight: 550;
 	padding: 7px 6px;
-	border-radius: 8px;
+	border-radius: 999px;
 	cursor: pointer;
 	min-height: 32px;
 	transition: color .18s var(--ob-ease), background .25s var(--ob-spring), box-shadow .2s var(--ob-ease);
 }
 .ob-seg button[aria-pressed="true"] {
-	background: var(--ob-card-strong);
-	color: var(--ob-text);
-	box-shadow: inset 0 0 0 1px var(--ob-hairline-strong);
+	background: var(--ob-accent);
+	color: var(--ob-on-accent);
+	box-shadow: none;
 }
 
-/* Accent swatches */
+/* Accent swatches: colour is still communicated instantly, but the controls
+   read as tactile square chips rather than a row of flat circular buttons. */
 .ob-swatches { display: flex; flex-wrap: wrap; gap: 12px; }
 .ob-swatch {
-	width: 30px; height: 30px;
-	border-radius: 50%;
-	border: none;
+	width: 32px; height: 32px;
+	border-radius: 9px;
+	border: 1px solid rgba(255, 255, 255, .38);
 	cursor: pointer;
 	position: relative;
-	box-shadow: var(--ob-ring), 0 1px 3px rgba(0, 0, 0, .2);
-	transition: transform .18s var(--ob-spring);
+	overflow: hidden;
+	box-shadow: var(--ob-ring), inset 0 1px 0 rgba(255, 255, 255, .42), 0 2px 4px rgba(0, 0, 0, .2);
+	transition: transform .18s var(--ob-spring), box-shadow .18s var(--ob-ease);
 }
-.ob-swatch:hover { transform: scale(1.12); }
+.ob-swatch::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(145deg, rgba(255, 255, 255, .24), transparent 48%);
+	pointer-events: none;
+}
+.ob-swatch:hover { transform: translateY(-2px); box-shadow: var(--ob-ring), inset 0 1px 0 rgba(255, 255, 255, .45), 0 5px 9px rgba(0, 0, 0, .22); }
 .ob-swatch[aria-pressed="true"] {
-	box-shadow: 0 0 0 2.5px var(--ob-card), 0 0 0 4.5px currentColor;
+	box-shadow: 0 0 0 2px var(--ob-card), 0 0 0 4px currentColor, inset 0 1px 0 rgba(255, 255, 255, .45), 0 3px 7px rgba(0, 0, 0, .25);
 }
 .ob-swatch[aria-pressed="true"]::after {
 	content: "";
@@ -990,6 +1011,7 @@ footer .ob-footer-mark { font-weight: 600; color: var(--ob-text-3); }
 	width: 11px; height: 6px;
 	border-left: 2px solid #fff; border-bottom: 2px solid #fff;
 	transform: translate(-50%, -50%) rotate(-45deg);
+	z-index: 1;
 }
 .ob-swatch-custom {
 	display: grid; place-items: center;
@@ -1043,16 +1065,17 @@ footer .ob-footer-mark { font-weight: 600; color: var(--ob-text-3); }
 	font-size: 12.5px;
 	font-weight: 550;
 	padding: 8px 13px;
-	min-height: 34px;
+	min-height: 38px;
 	border-radius: var(--ob-radius-sm);
 	border: 1px solid var(--ob-hairline);
 	background: var(--ob-fill);
 	color: var(--ob-text);
 	cursor: pointer;
 	white-space: nowrap;
-	transition: background .18s var(--ob-ease), transform .12s var(--ob-ease);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+	transition: background .18s var(--ob-ease), box-shadow .18s var(--ob-ease), transform .12s var(--ob-ease);
 }
-.ob-btn:hover { background: var(--ob-fill-hover); }
+.ob-btn:hover { background: var(--ob-fill-hover); transform: translateY(-1px); box-shadow: 0 3px 7px rgba(0, 0, 0, .1); }
 .ob-btn:active { transform: scale(.96); }
 .ob-btn-accent { background: var(--ob-accent); color: var(--ob-on-accent); border-color: transparent; }
 
@@ -1174,7 +1197,7 @@ footer .ob-footer-mark { font-weight: 600; color: var(--ob-text-3); }
 }
 :root[data-reduce-transparency][data-has-wallpaper] .tabs,
 :root[data-reduce-transparency][data-has-wallpaper] .cbi-tabmenu {
-	background: var(--ob-card-2) !important;
+	background: var(--ob-card-strong) !important;
 }
 :root[data-reduce-transparency][data-has-wallpaper] .dropdown-menu {
 	background: var(--ob-elevated) !important;
