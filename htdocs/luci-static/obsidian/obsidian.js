@@ -11,7 +11,7 @@
 	if (window.__obsidianControlCenter) return;
 	window.__obsidianControlCenter = true;
 
-	var VERSION = "1.0.9";
+	var VERSION = "1.1.0";
 	var GITHUB = "https://github.com/OnyxAxisOwO/Obsidian-Theme";
 
 	var root = document.documentElement;
@@ -72,20 +72,24 @@
 			"--ob-accent": "rgb(" + rgb[0] + ", " + rgb[1] + ", " + rgb[2] + ")",
 			"--ob-accent-rgb": rgb[0] + ", " + rgb[1] + ", " + rgb[2],
 			"--ob-accent-press": hslc(h, s, dark ? 0.70 : 0.34),
-			"--ob-accent-soft": hslc(h, Math.min(s, 0.55), dark ? 0.30 : 0.90),
+			"--ob-accent-soft": hslc(h, Math.min(s, 0.55), dark ? 0.26 : 0.90),
 			"--ob-on-accent": dark ? "#0a0a0a" : "#ffffff"
 		};
 		if (global) {
-			v["--ob-bg"] = hslc(h, sN, dark ? 0.06 : 0.96);
-			v["--ob-card"] = hslc(h, sN, dark ? 0.12 : 0.99);
-			v["--ob-card-2"] = hslc(h, sN, dark ? 0.17 : 0.94);
-			v["--ob-card-strong"] = hslc(h, sN, dark ? 0.20 : 1.00);
-			v["--ob-bar"] = "hsla(" + Math.round(h) + ", " + Math.round(sN * 100) + "%, " + (dark ? 6 : 98) + "%, 0.82)";
-			v["--ob-elevated"] = hslc(h, sN, dark ? 0.18 : 0.99);
-			v["--ob-hairline"] = hslc(h, sV, dark ? 0.30 : 0.82);
-			v["--ob-hairline-strong"] = hslc(h, sV, dark ? 0.42 : 0.68);
-			v["--ob-fill"] = hslc(h, sN, dark ? 0.17 : 0.94);
-			v["--ob-fill-hover"] = hslc(h, sN, dark ? 0.24 : 0.90);
+			/* The surface ladder, in the order it nests. Light mode steps DOWN in
+			   lightness as you nest (page → card → nested → field), dark mode steps
+			   UP — the same tone hierarchy obsidian.css documents, so a seeded
+			   palette separates containers exactly like the monochrome default. */
+			v["--ob-bg"] = hslc(h, sN, dark ? 0.07 : 0.97);
+			v["--ob-card"] = hslc(h, sN, dark ? 0.11 : 1.00);
+			v["--ob-card-2"] = hslc(h, sN, dark ? 0.14 : 0.945);
+			v["--ob-card-strong"] = hslc(h, sN, dark ? 0.18 : 1.00);
+			v["--ob-bar"] = "hsla(" + Math.round(h) + ", " + Math.round(sN * 100) + "%, " + (dark ? 7 : 98) + "%, 0.82)";
+			v["--ob-elevated"] = hslc(h, sN, dark ? 0.16 : 1.00);
+			v["--ob-hairline"] = hslc(h, sV, dark ? 0.22 : 0.90);
+			v["--ob-hairline-strong"] = hslc(h, sV, dark ? 0.31 : 0.80);
+			v["--ob-fill"] = hslc(h, sN, dark ? 0.165 : 0.93);
+			v["--ob-fill-hover"] = hslc(h, sN, dark ? 0.20 : 0.90);
 			v["--ob-text"] = hslc(h, sN, dark ? 0.92 : 0.10);
 			v["--ob-text-2"] = hslc(h, sV, dark ? 0.80 : 0.30);
 			v["--ob-text-3"] = hslc(h, sV, dark ? 0.60 : 0.50);
