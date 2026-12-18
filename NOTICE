@@ -8,8 +8,8 @@ The following files are derived from luci-theme-bootstrap and serve as the
 functional base layer of this theme:
 
   - htdocs/luci-static/obsidian/cascade.css      (from luci-theme-bootstrap, unmodified)
-  - htdocs/luci-static/obsidian/mobile.css       (from luci-theme-bootstrap, unmodified)
-  - htdocs/luci-static/resources/menu-obsidian.js (from resources/menu-bootstrap.js, unmodified)
+  - htdocs/luci-static/obsidian/mobile.css       (adapted from luci-theme-bootstrap)
+  - htdocs/luci-static/resources/menu-obsidian.js (adapted from resources/menu-bootstrap.js)
   - ucode/template/themes/obsidian/header.ut     (adapted from themes/bootstrap/header.ut)
   - ucode/template/themes/obsidian/footer.ut     (adapted from themes/bootstrap/footer.ut)
 
@@ -18,5 +18,8 @@ functional base layer of this theme:
   Copyright 2008-2022 Jo-Philipp Wich <jo@mein.io>
 
 The Obsidian appearance layer (obsidian.css), the Control Center
-(obsidian.js), the brand mark (logo.svg) and the preview page are original
+(except the icons in obsidian.js), the brand mark (logo.svg) and the preview page are original
 work added by this repository, also licensed under the Apache License 2.0.
+
+The navigation icons are from Lucide v1.94.0 (https://lucide.dev).
+Lucide and Feather copyright and license notices are included in obsidian.js.

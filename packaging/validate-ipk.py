@@ -109,6 +109,8 @@ def main():
         # spot-check the essential files are present
         flat = set(tar.getnames())
         essentials = [
+            "./www/luci-static/obsidian/cascade.css",
+            "./www/luci-static/obsidian/mobile.css",
             "./www/luci-static/obsidian/obsidian.css",
             "./www/luci-static/obsidian/obsidian.js",
             "./www/luci-static/resources/menu-obsidian.js",

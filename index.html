@@ -7,53 +7,16 @@
 <meta name="description" content="Obsidian — 一款简洁现代的 OpenWrt / LuCI 主题。这是一个完全可交互的在线预览：切换深浅色、Material You 主题色、更换壁纸，并浏览真实的路由器后台页面。">
 <meta name="theme-color" content="#f4f7f8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0d1416" media="(prefers-color-scheme: dark)">
-<script>
-/* Early-init (no-flash): identical tonal engine to the theme's header.ut / obsidian.js. */
-(function () {
-	try {
-		var d = document.documentElement, ls = window.localStorage;
-		var get = function (k, f) { try { var v = ls.getItem(k); return v === null ? f : v; } catch (e) { return f; } };
-		var hslToRgb = function (h, s, l) { var c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2, r, g, b;
-			if (h < 60) { r = c; g = x; b = 0; } else if (h < 120) { r = x; g = c; b = 0; } else if (h < 180) { r = 0; g = c; b = x; }
-			else if (h < 240) { r = 0; g = x; b = c; } else if (h < 300) { r = x; g = 0; b = c; } else { r = c; g = 0; b = x; }
-			return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)]; };
-		var hslc = function (h, s, l) { return 'hsl(' + Math.round(h) + ', ' + Math.round(s * 100) + '%, ' + Math.round(l * 100) + '%)'; };
-		var parseSeed = function (seed) { var m = /^#?([0-9a-fA-F]{6})$/.exec((seed || '').trim()); if (!m) return null;
-			var n = parseInt(m[1], 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
-			var mx = Math.max(r, g, b), mn = Math.min(r, g, b), df = mx - mn, h = 0, s = 0, l = (mx + mn) / 2;
-			if (df) { s = df / (1 - Math.abs(2 * l - 1)); h = (mx === r ? ((g - b) / df) % 6 : mx === g ? (b - r) / df + 2 : (r - g) / df + 4) * 60; if (h < 0) h += 360; }
-			return { h: h, s: s }; };
-		var seed = get('obsidian.accent', ''), globalTheme = get('obsidian.themeGlobal', '1') === '1';
-		var applyTheme = function (sd, dk) { var p = parseSeed(sd); if (!p) return;
-			var ach = p.s < 0.08, h = p.h, s = ach ? 0 : Math.max(0.32, Math.min(0.85, p.s)), sN = ach ? 0 : 0.06, sV = ach ? 0 : 0.12, rgb = hslToRgb(h, s, dk ? 0.80 : 0.42), S = function (k, v) { d.style.setProperty(k, v); };
-			S('--ob-accent', 'rgb(' + rgb[0] + ', ' + rgb[1] + ', ' + rgb[2] + ')'); S('--ob-accent-rgb', rgb[0] + ', ' + rgb[1] + ', ' + rgb[2]);
-			S('--ob-accent-press', hslc(h, s, dk ? 0.70 : 0.34)); S('--ob-accent-soft', hslc(h, Math.min(s, 0.55), dk ? 0.26 : 0.90)); S('--ob-on-accent', dk ? '#0a0a0a' : '#ffffff');
-			if (globalTheme) { S('--ob-bg', hslc(h, sN, dk ? 0.07 : 0.97)); S('--ob-card', hslc(h, sN, dk ? 0.11 : 1.00)); S('--ob-card-2', hslc(h, sN, dk ? 0.14 : 0.945)); S('--ob-card-strong', hslc(h, sN, dk ? 0.18 : 1.00));
-				S('--ob-bar', 'hsla(' + Math.round(h) + ', ' + Math.round(sN * 100) + '%, ' + (dk ? 7 : 98) + '%, 0.82)'); S('--ob-elevated', hslc(h, sN, dk ? 0.16 : 1.00));
-				S('--ob-hairline', hslc(h, sV, dk ? 0.22 : 0.90)); S('--ob-hairline-strong', hslc(h, sV, dk ? 0.31 : 0.80)); S('--ob-fill', hslc(h, sN, dk ? 0.165 : 0.93)); S('--ob-fill-hover', hslc(h, sN, dk ? 0.20 : 0.90));
-				S('--ob-text', hslc(h, sN, dk ? 0.92 : 0.10)); S('--ob-text-2', hslc(h, sV, dk ? 0.80 : 0.30)); S('--ob-text-3', hslc(h, sV, dk ? 0.60 : 0.50)); } };
-		var mode = get('obsidian.appearance', 'auto'), mq = window.matchMedia('(prefers-color-scheme: dark)');
-		var apply = function () { var dark = mode === 'dark' ? true : mode === 'light' ? false : mq.matches; d.setAttribute('data-darkmode', dark ? 'true' : 'false'); d.setAttribute('data-appearance', mode); if (seed) applyTheme(seed, dark); };
-		apply(); if (mode === 'auto') { try { mq.addEventListener('change', apply); } catch (e) { mq.addListener(apply); } }
-		var w = get('obsidian.wallpaper', ''); if (w) { d.style.setProperty('--ob-wallpaper', w); d.setAttribute('data-has-wallpaper', ''); }
-		var fit = get('obsidian.wpfit', ''), FITS = { cover: ['cover', 'no-repeat'], contain: ['contain', 'no-repeat'], stretch: ['100% 100%', 'no-repeat'], tile: ['auto', 'repeat'], center: ['auto', 'no-repeat'] };
-		if (fit && FITS[fit]) { d.style.setProperty('--ob-wallpaper-size', FITS[fit][0]); d.style.setProperty('--ob-wallpaper-repeat', FITS[fit][1]); }
-		var wd = get('obsidian.width', ''); if (wd) d.style.setProperty('--ob-content-width', wd);
-		var b = get('obsidian.blur', ''); if (b !== '') d.style.setProperty('--ob-wallpaper-blur', b + 'px');
-		var dm = get('obsidian.dim', ''); if (dm !== '') d.style.setProperty('--ob-wallpaper-dim', dm);
-		if (get('obsidian.reduceTransparency', '0') === '1') d.setAttribute('data-reduce-transparency', '');
-		if (get('obsidian.reduceMotion', '0') === '1') d.setAttribute('data-reduce-motion', '');
-	} catch (e) {}
-})();
-</script>
+<!-- Apply stored colours and layout before the first paint. -->
+<script src="htdocs/luci-static/obsidian/obsidian.js?v=1.2.1"></script>
 <link rel="stylesheet" href="htdocs/luci-static/obsidian/cascade.css">
-<link rel="stylesheet" href="htdocs/luci-static/obsidian/obsidian.css">
+<link rel="stylesheet" href="htdocs/luci-static/obsidian/obsidian.css?v=1.2.1">
+<link rel="stylesheet" href="htdocs/luci-static/obsidian/mobile.css?v=1.2.1">
 <link rel="icon" href="htdocs/luci-static/obsidian/logo.svg">
-<script src="htdocs/luci-static/obsidian/obsidian.js" defer></script>
 <style>
 /* ---- preview-only extras (use the theme's own tokens so they re-skin too) ---- */
-.demo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 14px; }
-.demo-tile { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: none; border-radius: var(--ob-radius-nested); background: var(--ob-card-2); }
+.demo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.demo-tile { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: none; border-radius: var(--ob-radius-nested); background: var(--ob-card-2); min-width: 0; font-variant-numeric: tabular-nums; }
 .demo-tile .t-label { font-size: 12px; color: var(--ob-text-3); margin-bottom: 3px; }
 .demo-tile .t-value { font-size: 22px; font-weight: 680; letter-spacing: -.4px; color: var(--ob-text); line-height: 1.1; }
 .demo-tile .t-sub { font-size: 11.5px; color: var(--ob-text-3); margin-top: 3px; }
@@ -75,21 +38,15 @@
 /* align-items:center keeps buttons at their natural height — without it a flex
    row taller than the buttons (e.g. the overview hero) stretches them unevenly. */
 .demo-row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
-/* margin:0 is the real alignment fix: the theme gives .cbi-button-apply a
-   margin-bottom:18px (for standalone form buttons), which in an align-items:center
-   row centres its margin-box and pushes that button ~9px up vs its neighbour.
-   The #maincontent prefix is needed to outrank the theme's #maincontent
-   .cbi-button-apply rule. Fixed height + nowrap keep them the same size too. */
-.demo-row-actions button { white-space: nowrap; flex: 0 0 auto; height: 34px; line-height: 1; }
-#maincontent .demo-row-actions button { margin: 0; }
 .muted { color: var(--ob-text-3); }
 .demo-banner {
 	display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-	margin: 0 auto 18px; max-width: var(--ob-content-width);
-	padding: 9px 16px; border-radius: var(--ob-radius-pill);
-	background: color-mix(in srgb, var(--ob-accent) 12%, var(--ob-card));
+	margin: 16px auto 0; width: min(calc(100% - 56px), calc(var(--ob-content-width) - 56px));
+	padding: 9px 16px; border-radius: var(--ob-radius-field);
+	background: var(--ob-card-2);
 	border: none; font-size: 12.5px; color: var(--ob-text-2);
 }
+.demo-banner span { min-width: 0; }
 .demo-banner b { color: var(--ob-text); font-weight: 600; }
 .demo-banner .bx { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
 .demo-banner a.bx-link { color: var(--ob-accent); font-weight: 600; }
@@ -104,72 +61,46 @@
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast svg { width: 16px; height: 16px; flex: 0 0 auto; }
 .inline-input { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.inline-input input { flex: 1 1 220px; }
+.inline-input input { min-width: 0; flex: 1 1 120px; }
 .grow { flex: 1 1 auto; }
 
-/* ── mobile (preview-only tweaks; mirror the theme's 680 px breakpoint) ── */
+.demo-hero .grow { min-width: 0; flex: 1 1 120px; }
+.demo-hero .grow > div { line-height: 1.45; }
+.demo-hero .label { margin: 0; }
+@media (max-width: 920px) {
+	.demo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+	.demo-banner { width: calc(100% - 36px); }
+	.demo-row-actions .cbi-button { padding-inline: 14px; }
+}
 @media (max-width: 680px) {
-	/* Banner: regular radius + flush links when wrapped */
-	.demo-banner {
-		border-radius: var(--ob-radius-nested);
-		padding: 8px 14px;
-		gap: 8px;
-		margin-bottom: 14px;
-	}
-	.demo-banner .bx { margin-left: 0; }
-
-	/* Root cause of horizontal page overflow on phones: <body> is a column
-	   flexbox, so #maincontent (a flex item) keeps the default min-width:auto
-	   and refuses to shrink below its widest child. A 5-column table then
-	   forces #maincontent — and the whole page — wider than the viewport.
-	   min-width:0 lets the flex item shrink back; max-width:100% caps it. */
-	#maincontent { min-width: 0; max-width: 100%; }
-
-	/* Wide tables (device list, leases…) scroll inside their own wrapper
-	   instead of stretching the page. width:0 + min-width:100% pins the
-	   wrapper to its parent's width — ignoring the table's intrinsic width —
-	   so it can clip and scroll. The table keeps max-content (one line per
-	   cell) and is scrolled horizontally within. Wrapper added in JS. */
-	.tscroll {
-		overflow-x: auto;
-		-webkit-overflow-scrolling: touch;
-		width: 0;
-		min-width: 100%;
-	}
-	.tscroll > table.table { width: max-content; min-width: 100%; }
-
-	/* Stats grid: force 2 columns on all phone widths */
-	.demo-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-	.demo-tile { padding: 12px 14px; gap: 10px; }
+	.demo-banner { width: calc(100% - 24px); gap: 4px; padding: 8px 12px; }
+	.demo-banner .bx { gap: 12px; }
+	.demo-tile { padding: 12px; gap: 8px; }
 	.demo-tile .t-value { font-size: 18px; }
-	.demo-gauge { width: 44px; height: 44px; }
-	.demo-gauge circle { stroke-width: 4.5; }
-	.demo-gauge text { font: 700 13px var(--ob-font); }
-
-	/* Log box: shorten so it doesn't swallow the viewport */
-	.demo-log { max-height: 200px; }
-
-	/* Hero action buttons: tighter gap */
+	.demo-gauge { width: 42px; height: 42px; }
+	.demo-log { max-height: 240px; }
 	.demo-row-actions { gap: 6px; }
-
-	/* Hero: keep logo+title on row 1, push buttons to a full-width row 2
-	   so they are always clearly visible and large enough to tap. */
-	.demo-hero .demo-row-actions { flex-basis: 100%; margin-top: 2px; }
-
-	/* ── Header / top menu ──
-	   IMPORTANT: do NOT put overflow-x on .nav to keep it on one line. Setting
-	   overflow-x:auto forces overflow-y to auto as well, which clips the
-	   dropdown menus (状态/系统/网络) — they open *below* the bar and would be
-	   cut off, making those items impossible to tap. Instead we tighten the
-	   spacing so the menu fits, and let it wrap as a harmless fallback. */
-	header { gap: 8px; }
-	header .nav { column-gap: 2px; row-gap: 2px; }
-	header .nav a, header .nav a.menu { padding: 5px 7px; font-size: 12.5px; }
-
-	/* Indicators: keep "注销" intact and drop the unsaved badge to free room. */
-	#indicators { flex-shrink: 0; gap: 6px; }
-	#indicators a { white-space: nowrap; font-size: 12px; padding: 4px 8px; }
-	#ind-unsaved { display: none; }
+	.demo-hero { gap: 10px; }
+	.demo-hero .demo-row-actions { flex-basis: 100%; }
+	.demo-hero .demo-row-actions button, .td .demo-row-actions button { flex: 1; }
+	.toast { bottom: calc(12px + env(safe-area-inset-bottom)); width: max-content; }
+}
+@media (max-width: 400px) {
+	.demo-tile { padding: 11px 9px; gap: 5px; }
+	.demo-tile .t-value { font-size: 16px; }
+	.demo-gauge { width: 33px; height: 33px; }
+	.demo-grid { gap: 8px; }
+	.demo-hero .hero-logo { width: 36px; height: 36px; }
+	.demo-banner .bx { gap: 6px; }
+	.demo-banner { font-size: 12px; padding-inline: 8px; }
+	.demo-tile > div { min-width: 0; }
+}
+@media (max-width: 360px) {
+	.demo-gauge { display: none; }
+	.demo-tile .t-sub { font-size: 11px; }
+	.demo-hero .grow > div.muted { font-size: 11px !important; }
+	.demo-hero .label { padding-inline: 7px; }
+	.demo-banner .dot { display: none; }
 }
 </style>
 </head>
@@ -181,45 +112,45 @@
 		<img class="ob-brand-logo" src="htdocs/luci-static/obsidian/logo.svg" alt="">
 		<span>OpenWrt</span>
 	</a>
-	<ul class="nav" id="topmenu">
-		<li class="dropdown"><a class="menu" href="#">状态</a>
-			<ul class="dropdown-menu">
+	<div id="indicators" class="pull-right">
+		<a href="#" data-indicator data-style="active" id="ind-unsaved">0 项未保存</a>
+	</div>
+</header>
+<nav id="ob-sidebar" aria-label="主菜单">
+	<ul id="topmenu">
+		<li data-section="status"><button type="button">状态</button>
+			<ul>
 				<li><a href="#/overview"  data-route="overview">概览</a></li>
 				<li><a href="#/routes"    data-route="routes">路由表</a></li>
 				<li><a href="#/syslog"    data-route="syslog">系统日志</a></li>
 			</ul>
 		</li>
-		<li class="dropdown"><a class="menu" href="#">系统</a>
-			<ul class="dropdown-menu">
+		<li data-section="system"><button type="button">系统</button>
+			<ul>
 				<li><a href="#/system"    data-route="system">系统设置</a></li>
 				<li><a href="#/admin"     data-route="admin">管理权</a></li>
 				<li><a href="#/software"  data-route="software">软件包</a></li>
 				<li><a href="#/startup"   data-route="startup">启动项</a></li>
 			</ul>
 		</li>
-		<li class="dropdown"><a class="menu" href="#">网络</a>
-			<ul class="dropdown-menu">
+		<li data-section="network"><button type="button">网络</button>
+			<ul>
 				<li><a href="#/interfaces" data-route="interfaces">接口</a></li>
 				<li><a href="#/wireless"   data-route="wireless">无线</a></li>
 				<li><a href="#/dhcp"       data-route="dhcp">DHCP / DNS</a></li>
 				<li><a href="#/firewall"   data-route="firewall">防火墙</a></li>
 			</ul>
 		</li>
-		<li><a href="#/services" data-route="services">服务</a></li>
-		<li><a href="#/login" data-route="login">退出登录</a></li>
+		<li data-section="services"><a href="#/services" data-route="services">服务</a></li>
+		<li data-section="logout"><a href="#/login" data-route="login">退出登录</a></li>
 	</ul>
-	<div id="indicators" class="pull-right">
-		<a href="#" data-indicator data-style="active" id="ind-unsaved">0 项未保存</a>
-		<a href="#/login" data-route="login">注销</a>
-	</div>
-</header>
+</nav>
 
 <div class="demo-banner">
-	<span><span class="dot up"></span> 这是 <b>Obsidian</b> 主题的在线预览 — 全部页面与控件均可点击体验。</span>
+	<span><span class="dot up"></span> <b>Obsidian</b> 主题预览</span>
 	<span class="bx">
 		<a class="bx-link" href="https://github.com/OnyxAxisOwO/Obsidian-Theme" target="_blank" rel="noreferrer">GitHub ↗</a>
-		<a class="bx-link" href="https://github.com/OnyxAxisOwO/Obsidian-Theme/releases/latest" target="_blank" rel="noreferrer">下载 .ipk ↗</a>
-		<span class="muted">右下角 ⚙ 打开「设置」</span>
+		<a class="bx-link" href="https://github.com/OnyxAxisOwO/Obsidian-Theme/releases/latest" target="_blank" rel="noreferrer">下载安装包 ↗</a>
 	</span>
 </div>
 
@@ -303,7 +234,7 @@
 	];
 	var PACKAGES = [
 		["luci-base", "24.10.0", "LuCI 核心库"],
-		["luci-theme-obsidian", "1.0.5-1", "Obsidian 主题"],
+		["luci-theme-obsidian", "1.2.1-1", "Obsidian 主题"],
 		["luci-app-firewall", "24.10.0", "防火墙配置界面"],
 		["dnsmasq-full", "2.90-3", "DNS / DHCP 服务"],
 		["wpad-openssl", "2024-03", "无线认证守护进程"],
@@ -336,17 +267,17 @@
 		'<div class="alert-message warning">' +
 			'<h4>未设置密码</h4>' +
 			'<p>本路由器尚未设置管理密码。请尽快设置以保护 Web 管理界面。</p>' +
-			'<div class="demo-row-actions"><a class="btn" href="#/admin" data-route="admin">前往设置密码…</a></div>' +
+			'<div class="right"><a class="btn" href="#/admin" data-route="admin">前往设置密码…</a></div>' +
 		'</div>' +
 
 		'<h2>状态 · 概览</h2>' +
-		'<p class="cbi-map-descr">实时查看设备运行状况、网络与无线连接信息。点击顶栏菜单浏览各个页面，或点右下角 ⚙ 切换深浅色、Material You 主题色与壁纸。</p>' +
+		'<p class="cbi-map-descr">查看设备运行状况、网络连接与 DHCP 租约。</p>' +
 
 		'<div class="cbi-section">' +
 			'<div class="demo-hero">' +
 				'<img class="hero-logo" src="htdocs/luci-static/obsidian/logo.svg" alt="">' +
-				'<div class="grow"><div style="font-size:18px;font-weight:680">OpenWrt 24.10.0</div>' +
-				'<div class="muted" style="font-size:12.5px">Generic x86/64 · 内核 6.6.52 · <span class="label success">在线</span></div></div>' +
+				'<div class="grow"><div style="font-size:17px;font-weight:680">OpenWrt 24.10.0</div>' +
+				'<div class="muted" style="font-size:12.5px">Generic x86/64 · 内核 6.6.52</div></div><span class="label success">在线</span>' +
 				'<div class="demo-row-actions"><button class="cbi-button cbi-button-apply" data-toast="正在重启路由器…">重启</button>' +
 				'<button class="cbi-button" data-toast="已请求备份配置">备份配置</button></div>' +
 			'</div>' +
@@ -387,13 +318,14 @@
 
 	P.interfaces = { title: "网络 · 接口", render: function () {
 		function ifaceForm(name, proto, ip) {
+			var v6 = name === "WAN6";
 			return '<div class="tabpane" data-pane="' + name + '"' + (name === "LAN" ? "" : ' hidden') + '>' +
-				row("协议", sel([["静态地址", proto === "static"], ["DHCP 客户端", proto === "dhcp"], ["PPPoE", false]]), "选择该接口获取地址的方式。") +
-				row("IPv4 地址", txt(ip)) +
-				row("IPv4 子网掩码", sel([["255.255.255.0", true], ["255.255.0.0", false]])) +
+				row("协议", sel([["静态地址", proto === "static"], [v6 ? "DHCPv6 客户端" : "DHCP 客户端", proto === "dhcp"], ["PPPoE", false]]), "选择该接口获取地址的方式。") +
+				row(v6 ? "IPv6 地址" : "IPv4 地址", txt(ip)) +
+				(v6 ? row("IPv6 前缀长度", txt("64")) : row("IPv4 子网掩码", sel([["255.255.255.0", true], ["255.255.0.0", false]]))) +
 				(name === "WAN" ? row("默认网关", txt("203.0.113.1")) : "") +
 				row("启用此接口", sw(true) + ' <span class="muted" style="font-size:12.5px">接口将在开机时自动启动</span>', null, true) +
-				actions({ remove: true });
+				actions({ remove: true }) + '</div>';
 		}
 		return '<h2>网络 · 接口</h2>' +
 		'<p class="cbi-map-descr">配置网络接口的协议、地址与防火墙区域。下面的标签页可切换不同接口。</p>' +
@@ -538,7 +470,7 @@
 	P.startup = { title: "系统 · 启动项", render: function () {
 		var rows = SERVICES.map(function (s) {
 			return '<tr class="tr"><td class="td"><label class="ob-switch" style="display:inline-block;vertical-align:middle">' +
-				'<input type="checkbox"' + (s[2] ? ' checked' : '') + '><span class="ob-switch-track"></span></label></td>' +
+				'<input type="checkbox" aria-label="开机启用 ' + s[0] + '"' + (s[2] ? ' checked' : '') + '><span class="ob-switch-track"></span></label></td>' +
 				'<td class="td"><b>' + s[0] + '</b></td><td class="td muted">' + s[1] + '</td>' +
 				'<td class="td"><div class="demo-row-actions" style="margin:0">' +
 				'<button class="cbi-button" data-toast="' + s[0] + ' 已启动">启动</button>' +
@@ -558,7 +490,7 @@
 			return '<div class="cbi-section"><div class="demo-hero">' +
 				'<div class="grow"><div style="font-size:15px;font-weight:650">' + s[0] + '</div><div class="muted" style="font-size:12.5px">' + s[1] + '</div></div>' +
 				'<span class="label ' + (s[2] ? 'success' : '') + '">' + (s[2] ? '运行中' : '已停止') + '</span>' +
-				'<label class="ob-switch"><input type="checkbox"' + (s[2] ? ' checked' : '') + ' data-toast-on="' + s[0] + ' 已启用" data-toast-off="' + s[0] + ' 已停用"><span class="ob-switch-track"></span></label>' +
+				'<label class="ob-switch"><input type="checkbox" aria-label="' + s[0] + '"' + (s[2] ? ' checked' : '') + ' data-toast-on="' + s[0] + ' 已启用" data-toast-off="' + s[0] + ' 已停用"><span class="ob-switch-track"></span></label>' +
 				'</div></div>';
 		}).join("");
 		return '<h2>服务</h2>' +
@@ -584,7 +516,7 @@
 	P.syslog = { title: "状态 · 系统日志", render: function () {
 		return '<h2>状态 · 系统日志</h2><p class="cbi-map-descr">内核与服务的实时日志输出。</p>' +
 		'<div class="cbi-section"><legend>系统日志</legend>' +
-			'<div class="demo-row-actions" style="margin-bottom:14px"><button class="cbi-button cbi-button-apply" data-act="logrefresh">刷新</button><button class="cbi-button" data-toast="日志已清空">清空</button></div>' +
+			'<div class="demo-row-actions" style="margin-bottom:14px"><button class="cbi-button cbi-button-apply" data-act="logrefresh">刷新</button><button class="cbi-button" data-act="logclear">清空</button></div>' +
 			'<div class="demo-log" id="logbox">' +
 			'<b>Mon Jun 14 09:12:03 2026</b> kernel: [    0.000000] Linux version 6.6.52\n' +
 			'<b>Mon Jun 14 09:12:04 2026</b> procd: - early -\n' +
@@ -612,34 +544,47 @@
 	function setActiveNav(id) {
 		var nav = document.getElementById("topmenu");
 		nav.querySelectorAll("li").forEach(function (li) { li.classList.remove("active"); });
+		nav.querySelectorAll("[aria-current]").forEach(function (a) { a.removeAttribute("aria-current"); });
 		var link = nav.querySelector('[data-route="' + id + '"]');
 		if (link) {
 			var li = link.closest("li"); if (li) li.classList.add("active");
-			var top = link.closest("li.dropdown"); if (top) top.classList.add("active");
+			link.setAttribute("aria-current", "page");
+			link.closest("[data-section]").classList.add("active");
 		}
+		nav.dispatchEvent(new Event("obsidian-page-change"));
 	}
-	/* Wrap every table in a horizontal-scroll container so wide tables scroll
-	   on small screens instead of widening the page (see .tscroll in CSS). */
-	function wrapTables() {
-		mc.querySelectorAll("table.table").forEach(function (t) {
-			if (t.parentNode && t.parentNode.classList.contains("tscroll")) return;
-			var w = document.createElement("div");
-			w.className = "tscroll";
-			t.parentNode.insertBefore(w, t);
-			w.appendChild(t);
+
+	/* Match the per-cell metadata in LuCI's generated tables, including
+	   newly inserted rows. The layout itself is shared with the theme. */
+	function labelRows(table) {
+		var titles = table.rows[0].cells;
+		Array.from(table.rows).slice(1).forEach(function (row) {
+			Array.from(row.cells).forEach(function (cell, index) {
+				var title = titles[index].textContent;
+				if (title) cell.dataset.title = title;
+				var input = cell.querySelector("input,select");
+				if (input && title && !input.hasAttribute("aria-label")) input.setAttribute("aria-label", title);
+			});
 		});
 	}
 
 	function navigate(id, push) {
-		var page = P[id] ? id : "overview";
+		var page = Object.prototype.hasOwnProperty.call(P, id) ? id : "overview";
 		var r = P[page];
 		mc.innerHTML = r.render();
-		wrapTables();
+		mc.querySelectorAll("table.table").forEach(labelRows);
+		mc.querySelectorAll(".cbi-value").forEach(function (row, i) {
+			var input = row.querySelector("input,select");
+			var label = row.querySelector("label.cbi-value-title");
+			if (label && input) {
+				input.id = input.id || "demo-field-" + i;
+				label.htmlFor = input.id;
+			}
+		});
 		setActiveNav(page);
 		document.title = r.title + " · OpenWrt | Obsidian";
 		try { window.scrollTo({ top: 0, behavior: "auto" }); } catch (e) { window.scrollTo(0, 0); }
-		document.querySelectorAll("#topmenu li.dropdown.ob-open").forEach(function (li) { li.classList.remove("ob-open"); });
-		if (push !== false) { try { location.hash = "#/" + page; } catch (e) {} }
+		if (push !== false && curHash() !== page) history.pushState(null, "", "#/" + page);
 	}
 	function curHash() { return ((location.hash || "").replace(/^#\/?/, "")) || "overview"; }
 
@@ -649,12 +594,14 @@
 			var tbl = document.getElementById("lease-rows"); if (!tbl) return;
 			var tr = document.createElement("tr"); tr.className = "tr"; tr.setAttribute("data-leaserow", "");
 			tr.innerHTML = '<td class="td">' + txt("", "主机名") + '</td><td class="td">' + txt("", "MAC") + '</td><td class="td">' + txt("", "IPv4") + '</td><td class="td"><button class="cbi-button cbi-button-remove" data-act="del-row">删除</button></td>';
-			tbl.appendChild(tr);
+			tbl.tBodies[0].appendChild(tr);
+			labelRows(tbl);
 		} else if (kind === "port") {
 			var t = document.getElementById("pf-rows"); if (!t) return;
 			var r = document.createElement("tr"); r.className = "tr"; r.setAttribute("data-pfrow", "");
 			r.innerHTML = '<td class="td">' + txt("", "名称") + '</td><td class="td">' + sel([["TCP", true], ["UDP", false]]) + '</td><td class="td">' + txt("", "端口") + '</td><td class="td">' + txt("", "192.168.1.x") + '</td><td class="td"><button class="cbi-button cbi-button-remove" data-act="del-row">删除</button></td>';
-			t.appendChild(r);
+			t.tBodies[0].appendChild(r);
+			labelRows(t);
 		} else if (kind === "ntp") {
 			var list = document.getElementById("ntp-list"); if (!list) return;
 			var d = document.createElement("div"); d.className = "inline-input"; d.setAttribute("data-ntprow", ""); d.style.marginBottom = "8px";
@@ -671,6 +618,8 @@
 		/* navigation */
 		var nav = t.closest("[data-route]");
 		if (nav) { e.preventDefault(); navigate(nav.getAttribute("data-route")); return; }
+
+		if (t.closest("#ind-unsaved")) { e.preventDefault(); toast("待应用的更改 · " + unsaved, false); return; }
 
 		/* in-page tabs */
 		var tab = t.closest("[data-tab]");
@@ -715,6 +664,7 @@
 			else if (a === "reset") { toast("已复位为已保存的值", false); }
 			else if (a === "remove") { toast("已删除该配置", false); }
 			else if (a === "dologin") { navigate("overview"); setTimeout(function () { toast("欢迎回来，root"); }, 200); }
+			else if (a === "logclear") { document.getElementById("logbox").textContent = ""; toast("日志已清空"); }
 			else if (a === "logrefresh") {
 				var box = document.getElementById("logbox");
 				if (box) box.insertAdjacentHTML("beforeend", '<b>Mon Jun 14 09:14:' + (10 + Math.floor((box.children.length * 7) % 50)) + ' 2026</b> uhttpd: page rendered with Obsidian theme\n');
@@ -736,6 +686,9 @@
 	document.addEventListener("change", function (e) {
 		var c = e.target;
 		if (c && c.matches && c.matches("input[type=checkbox][data-toast-on]")) {
+			var status = c.closest(".demo-hero").querySelector(".label");
+			status.classList.toggle("success", c.checked);
+			status.textContent = c.checked ? "运行中" : "已停止";
 			toast(c.checked ? c.getAttribute("data-toast-on") : c.getAttribute("data-toast-off"));
 		}
 	});

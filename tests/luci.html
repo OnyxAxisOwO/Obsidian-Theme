@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LuCI 异步菜单与表单测试</title>
+<script src="../htdocs/luci-static/obsidian/obsidian.js?v=1.2.1"></script>
+<link rel="stylesheet" href="../htdocs/luci-static/obsidian/cascade.css">
+<link rel="stylesheet" href="../htdocs/luci-static/obsidian/obsidian.css?v=1.2.1">
+<link rel="stylesheet" href="../htdocs/luci-static/obsidian/mobile.css?v=1.2.1">
+<body data-page="admin-network-network">
+<div id="ob-bg"><div id="ob-bg-dim"></div></div>
+<header>
+	<a class="brand" href="#"><img class="ob-brand-logo" src="../htdocs/luci-static/obsidian/logo.svg" alt=""><span>OpenWrt-very-long-hostname-at-home</span></a>
+	<div id="indicators"><a data-indicator>自动刷新</a><a data-indicator>3 项未保存</a></div>
+</header>
+<nav id="ob-sidebar" aria-label="主菜单"><ul id="topmenu" style="display:none"></ul></nav>
+<div id="maincontent" class="container">
+	<div id="tabmenu" style="display:none"></div>
+	<div id="view">
+		<fieldset class="cbi-section">
+			<h3>接口设置</h3>
+			<div class="cbi-value hidden">不应显示</div>
+			<div class="cbi-value">
+				<label class="cbi-value-title" for="secret">密码</label>
+				<div class="cbi-value-field">
+					<div class="control-group"><input type="password" id="secret"><button class="cbi-button">显示</button></div>
+				</div>
+			</div>
+			<div class="cbi-value">
+				<div class="cbi-value-field">
+					<div class="cbi-dynlist"><div class="item">2001:db8:1234:5678:1:2:3:4</div>
+						<div class="add-item"><input type="text"><button class="cbi-button cbi-button-add">添加</button></div>
+					</div>
+				</div>
+			</div>
+			<table class="table" id="wide">
+				<tr class="tr table-titles"><th class="th">设备</th><th class="th">地址</th></tr>
+				<tr class="tr"><td class="td">OpenWrt-WAN</td><td class="td nowrap">2001:db8:1234:5678:1234:2345:4567:89ab</td></tr>
+			</table>
+		</fieldset>
+	</div>
+</div>
+<footer><ul id="modemenu" style="display:none"></ul></footer>
+<script>
+/* Load the actual LuCI module after DOMContentLoaded with a minimal menu API. */
+window.menuReady = new Promise(resolve => window.addEventListener("load", resolve)).then(async () => {
+	const source = await (await fetch("../htdocs/luci-static/resources/menu-obsidian.js?v=1.2.1")).text();
+	const L = {
+		env: { requestpath: ["admin"], dispatchpath: ["admin", "network", "network", "lan"] },
+		url: (...parts) => "/" + parts.join("/")
+	};
+	const ui = { menu: { getChildren: node => Object.values(node.children || {}) } };
+	function E(tag, attrs = {}, children = []) {
+		if (Array.isArray(tag)) return document.createDocumentFragment();
+		const element = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, value);
+		element.append(...children);
+		return element;
+	}
+	const node = (name, title, ...children) => ({ name, title, children: Object.fromEntries(children.map(child => [child.name, child])) });
+	const tree = node("root", "", node("admin", "管理",
+		node("network", "网络", node("network", "接口", node("lan", "LAN"), node("wan", "WAN"))),
+		node("services", "服务", ...Array.from({length: 35}, (_, i) => node("app" + i, "LongApplicationNameWithoutSpaces" + i))),
+		node("logout", "退出登录")));
+	const module = new Function("baseclass", "ui", "L", "E", "_", source)({extend: x => x}, ui, L, E, x => x);
+	module.render(tree);
+});
+</script>
+</body>
+</html>

@@ -15,7 +15,7 @@ return baseclass.extend({
 
 		if (L.env.dispatchpath.length >= 3) {
 			for (var i = 0; i < 3 && node; i++) {
-				node = node.children[L.env.dispatchpath[i]];
+				node = node.children?.[L.env.dispatchpath[i]];
 				url = url + (url ? '/' : '') + L.env.dispatchpath[i];
 			}
 
@@ -33,7 +33,7 @@ return baseclass.extend({
 		children.forEach(child => {
 			const isActive = (L.env.dispatchpath[3 + (level || 0)] == child.name);
 			const activeClass = isActive ? ' active' : '';
-			const className = 'tabmenu-item-%s %s'.format(child.name, activeClass);
+			const className = 'tabmenu-item-' + child.name + activeClass;
 
 			ul.appendChild(E('li', { 'class': className }, [
 				E('a', { 'href': L.url(url, child.name) }, [ _(child.title) ] )]));
@@ -54,32 +54,45 @@ return baseclass.extend({
 		return ul;
 	},
 
-	renderMainMenu(tree, url, level) {
-		const ul = level ? E('ul', { 'class': 'dropdown-menu' }) : document.querySelector('#topmenu');
-		const children = ui.menu.getChildren(tree);
+	renderMainMenu(tree, url) {
+		const menu = document.getElementById('topmenu');
+		const path = L.env.dispatchpath.length > 1 ? L.env.dispatchpath : L.env.requestpath;
 
-		if (children.length == 0 || level > 1)
-			return E([]);
+		for (const section of ui.menu.getChildren(tree)) {
+			const pages = ui.menu.getChildren(section);
+			const active = section.name === path[1];
+			const item = E('li', { 'data-section': section.name });
 
-		children.forEach(child => {
-			const submenu = this.renderMainMenu(child, url + '/' + child.name, (level || 0) + 1);
-			const subclass = (!level && submenu.firstElementChild) ? 'dropdown' : '';
-			const linkclass = (!level && submenu.firstElementChild) ? 'menu' : '';
-			const linkurl = submenu.firstElementChild ? '#' : L.url(url, child.name);
+			if (active)
+				item.classList.add('active');
 
-			const li = E('li', { 'class': subclass }, [
-				E('a', { 'class': linkclass, 'href': linkurl }, [
-					_(child.title),
-				]),
-				submenu
-			]);
+			if (pages.length) {
+				const list = E('ul');
 
-			ul.appendChild(li);
-		});
+				for (const page of pages) {
+					const current = active && page.name === path[2];
+					const link = E('a', { href: L.url(url, section.name, page.name) }, [ _(page.title) ]);
+					if (current)
+						link.setAttribute('aria-current', 'page');
 
-		ul.style.display = '';
+					list.appendChild(E('li', { 'class': current ? 'active' : '' }, [ link ]));
+				}
 
-		return ul;
+				item.appendChild(E('button', { type: 'button' }, [ _(section.title) ]));
+				item.appendChild(list);
+			}
+			else {
+				const link = E('a', { href: L.url(url, section.name) }, [ _(section.title) ]);
+				if (active)
+					link.setAttribute('aria-current', 'page');
+				item.appendChild(link);
+			}
+
+			menu.appendChild(item);
+		}
+
+		menu.style.display = '';
+		menu.dispatchEvent(new Event('obsidian-menu-ready'));
 	},
 
 	renderModeMenu(tree) {

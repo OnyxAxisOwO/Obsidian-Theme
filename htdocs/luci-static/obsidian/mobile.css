@@ -1,428 +1,354 @@
-header h3 a, header .brand {
-	display:none !important;
+/* Responsive LuCI controls, adapted from luci-theme-bootstrap (Apache-2.0).
+   Load after obsidian.css. All queries use the live viewport, including when
+   rotating a phone, zooming the page or resizing a desktop window. */
+
+/* Keep an unlabelled table's headings, column alignment and sorting intact.
+   Block layout confines overflow to this table, including in a narrow desktop
+   content column. Do not reparent LuCI nodes or interfere with open pickers. */
+:is(#maincontent, #modal_overlay) :is(table, .table) {
+	display: block;
+	max-width: 100%;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	overflow-wrap: normal;
 }
+:is(#maincontent, #modal_overlay) table > tbody:only-child {
+	display: table;
+	width: 100%;
+	border-collapse: collapse;
+}
+/* LuCI 24.10 uses data-title for the name column. Newer versions
+   provide a real cell, so only synthesize it for the older header. */
+.cbi-section-table:has(.cbi-section-table-titles.named[data-title])
+	:is(.cbi-section-table-titles.named, .cbi-section-table-descr.named, .cbi-section-table-row[data-title])::before {
+	content: attr(data-title);
+	display: table-cell;
+	padding: 10px;
+	font-weight: 600;
+	vertical-align: middle;
+	border: none;
+}
+.cbi-section-table .cbi-section-table-titles.named[data-title]::before {
+	background: var(--ob-card-2);
+	color: var(--ob-text-2);
+	font-size: 12px;
+}
+.table .td.cbi-value-field { margin: 0; }
+.table .td :is(input[type="text"], input[type="password"], select, .cbi-dropdown:not(.btn, .cbi-button)) {
+	min-width: 10em;
+}
+.table .td :is(.btn, .cbi-button), .cbi-section-table td .cbi-button {
+	white-space: nowrap;
+	word-break: normal;
+	overflow-wrap: normal;
+	min-width: max-content;
+}
+.table .td.cbi-section-actions > div:not(.cbi-dropdown) {
+	width: max-content;
+	gap: 6px;
+}
+.table .td.cbi-section-actions > div:not(.cbi-dropdown) > * { flex: none; margin: 0; }
 
-@media screen and (max-device-width: 600px) {
-	.modal {
-		margin: 1.5em auto;
+/* Opening a picker must not switch the whole table out of its scroll area
+   or reset its scrollLeft. Allow the row to grow while the list is open. */
+:is(table, .table) .cbi-dropdown[open] { flex-wrap: wrap; }
+:is(table, .table) .cbi-dropdown[open] > ul.dropdown {
+	position: static;
+	order: 1;
+	flex-basis: 100%;
+	max-height: min(16rem, 40dvh) !important;
+	max-width: 100%;
+}
+.table .tr:last-child .td { border-bottom: none; }
+.table .tr:hover > .th { background-color: var(--ob-card-2); }
+.table .tr.placeholder .td { padding: 0; }
+.cbi-section > :is(table, .table):last-child { margin-bottom: 0; }
+.cbi-section > :is(table, .table):only-child { margin-top: 0; }
+#maincontent :is(img, video, canvas, iframe), .modal :is(img, iframe) { max-width: 100%; }
+/* File pickers keep an intrinsic width even when a plugin makes them invisible. */
+:is(#maincontent, #modal_overlay) input[type="file"] { max-width: 100%; }
+
+@media (max-width: 920px), (max-width: 1024px) and (max-height: 500px) {
+	:root { --ob-header-height: calc(56px + env(safe-area-inset-top)); }
+	body > header {
+		gap: 8px;
+		padding-inline: max(8px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
 	}
-
-	.tabs, .cbi-tabmenu {
-		background: linear-gradient(var(--background-color-high) 20%, var(--border-color-medium) 100%);
-		background-size: 1px 34px;
-		margin-bottom: 10px;
+	#topmenu ul a { min-height: 44px; }
+	#maincontent.container {
+		padding: 20px max(18px, env(safe-area-inset-right)) 20px max(18px, env(safe-area-inset-left));
 	}
-
-	.tabs > li, .cbi-tabmenu > li {
-		height: 30px;
+	/* Plugin dialogs sometimes carry a fixed inline desktop width. */
+	#modal_overlay > .modal {
+		width: calc(100% - 24px);
+		max-width: calc(100% - 24px) !important;
+		min-width: 0 !important;
+		margin-block: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-bottom));
 	}
-
-	.tabs > li > a, .cbi-tabmenu > li > a {
-		padding: 0 8px;
-		line-height: 30px;
-	}
-
-	.table {
+	#modal_overlay > .modal > :is(.button-row, .right) {
 		display: flex;
-		flex-direction: column;
-		width: 100%;
-	}
-
-	.tr {
-		display: flex;
-		flex-direction: row;
+		gap: 8px;
 		flex-wrap: wrap;
-		align-items: flex-end;
-		border-top: 1px solid var(--border-color-medium);
-		padding: 5px 0;
-		margin: 0 -3px;
+		justify-content: flex-end;
 	}
-
-	.table .th,
-	.table .td,
-	.table .tr::before {
-		flex: 1 1 50%;
-		align-self: flex-start;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		word-wrap: break-word;
-		display: inline-block;
-		border-top: none;
-		padding: 3px;
-		box-sizing: border-box;
-	}
-
-	.table .td.cbi-dropdown-open {
-		overflow: visible;
-	}
-
-	.col-1 { flex: 1 1 30px !important; -webkit-flex: 1 1 30px !important; }
-	.col-2 { flex: 2 2 60px !important; -webkit-flex: 2 2 60px !important; }
-	.col-3 { flex: 3 3 90px !important; -webkit-flex: 3 3 90px !important; }
-	.col-4 { flex: 4 4 120px !important; -webkit-flex: 4 4 120px !important; }
-	.col-5 { flex: 5 5 150px !important; -webkit-flex: 5 5 150px !important; }
-	.col-6 { flex: 6 6 180px !important; -webkit-flex: 6 6 180px !important; }
-	.col-7 { flex: 7 7 210px !important; -webkit-flex: 7 7 210px !important; }
-	.col-8 { flex: 8 8 240px !important; -webkit-flex: 8 8 240px !important; }
-	.col-9 { flex: 9 9 270px !important; -webkit-flex: 9 9 270px !important; }
-	.col-10 { flex: 10 10 300px !important; -webkit-flex: 10 10 300px !important; }
-
-	.td select {
-		word-wrap: normal;
-	}
-
-	.td[data-widget="button"],
-	.td[data-widget="fvalue"] {
-		flex: 1 1 17%;
-		text-align: left;
-	}
-
-	.td.cbi-value-field {
-		align-self: flex-start;
-		flex-basis: 100%;
-		margin-bottom: .3em;
-	}
-
-	.td.cbi-value-field .cbi-button {
-		width: 100%;
-	}
-
-	.table.cbi-section-table {
-		border: none;
-		background: none;
-		margin: 0;
-	}
-
-	.tr.table-titles,
-	.cbi-section-table-titles,
-	.cbi-section-table-descr {
-		display: none;
-	}
-
-	.cbi-section-table-row {
-		display: flex;
-		flex-direction: row;
-		flex-wrap: wrap;
-		margin: 0 0 .5em 0;
-	}
-
-	.cbi-section-table + .cbi-section-create {
-		padding-top: 0;
-	}
-
-	.tr[data-title]::before {
-		display: block;
-		flex: 1 1 100%;
-		background: var(--background-color-low) !important;
-		font-size: 16px;
-		border-bottom: 1px solid var(--border-color-medium);
-	}
-
-	.td[data-title]::before {
-		content: attr(data-title);
-		font-weight: bold;
-		display: block;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: pre-line;
-	}
-
-	.td[data-description]::after {
-		display: block;
-	}
-
-	.td[data-title] ~ .td.cbi-section-actions {
-		align-self: flex-start;
-	}
-
-	.td.cbi-section-actions {
-		overflow: initial;
-		max-width: 100%;
-		padding: 3px 2px;
-		flex-basis: 100%;
-	}
-
-	.hide-sm,
-	.hide-xs {
-		display: none !important;
-	}
-
-	.td.cbi-value-field[data-widget="CBI.DummyValue"],
-	.td.cbi-value-field[data-widget="CBI.Button"],
-	.td.cbi-value-field[data-widget="CBI.FlagValue"],
-	.td.cbi-value-field[data-widget="dvalue"],
-	.td.cbi-value-field[data-widget="button"],
-	.td.cbi-value-field[data-widget="fvalue"] {
-		flex-basis: 50%;
-		text-align: left;
-	}
-
-	.cbi-section-table .tr:hover .td,
-	.cbi-section-table .tr:hover .th,
-	.cbi-section-table .tr:hover::before {
-		background-color: transparent;
-	}
-
-	.cbi-tab-descr {
-		margin: 0 0 .5em 0;
-	}
-
-	.cbi-value {
-		padding-bottom: .5em;
-		border-bottom: 1px solid var(--border-color-high);
-		margin-bottom: .5em;
-		display: block;
-		align-items: baseline;
-	}
-
-	.cbi-value.hidden {
-		display: none;
-	}
-
-	.cbi-value .cbi-value:last-child {
-		border-bottom: none;
-		padding-bottom: inherit;
-		margin-bottom: inherit;
-	}
-
-	.cbi-value label.cbi-value-title {
-		font-weight: bold;
-	}
-
-	.cbi-value-field, .cbi-select, .cbi-dynlist, .cbi-dropdown:not(.btn):not(.cbi-button) {
-		width: 100%;
-		margin: 0;
-	}
-
-	.cbi-dynlist > .item {
-		min-height: 30px;
-		display: flex;
-		align-items: center;
-	}
-
-	input, textarea, select,
-	.cbi-dropdown > ul > li {
-		font-size: 16px !important;
-		height: auto;
-	}
-
-	.cbi-dropdown > ul > li input[type="text"] {
-		line-height: 28px;
-	}
-
-	select, input[type="text"], input[type="password"],
-	.cbi-dropdown > ul > li input[type="text"],
-	.cbi-value-field .control-group {
-		width: 100%;
-		height: 30px;
-	}
-
-	input.cbi-input-password {
-		width: calc(100% - 25px);
-	}
-
-	input[type="text"] + .cbi-button,
-	input[type="password"] + .cbi-button,
-	select + .cbi-button {
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.cbi-value-field input[type="checkbox"],
-	.cbi-value-field input[type="radio"] {
-		margin: 0;
-	}
-
-	button, .btn, .cbi-button {
-		font-size: 14px !important;
-		padding: 0 8px;
-	}
-
-	.actions,
-	.cbi-page-actions {
-		border-top: none;
-		margin-top: -.5em;
-		padding: 8px;
-	}
-
-	[data-page="admin-status-overview"] .td[width="33%"] {
-		flex-basis: 33%;
-	}
-
-	header .pull-right .label {
+	#modal_overlay > .modal > :is(.button-row, .right) > :is(button, .btn) {
+		min-height: 44px;
+		padding-inline: 14px;
 		white-space: normal;
-		display: inline-block;
-		text-align: center;
-		line-height: 12px;
-		margin: 1px 0;
 	}
-
-	header > .fill {
-		padding: 1px;
+	#modal_overlay .modal .cbi-section { padding-inline: 0; }
+	.modal .uci-change-list { white-space: pre-wrap; }
+	#maincontent :is(input, select, textarea):not([type="button"], [type="submit"], [type="reset"]),
+	#modal_overlay :is(input, select, textarea):not([type="button"], [type="submit"], [type="reset"]),
+	#ob-panel .ob-field { font-size: 16px; }
+	.cbi-value-field > :is(.cbi-select, .cbi-dropdown:not(.btn):not(.cbi-button)) {
+		width: 100%;
+		max-width: 560px;
+		margin: 0;
 	}
-
-	header > .fill > .container {
-		display: flex;
-		flex-direction: row;
+	/* Touch LuCI sets a negative inline left offset for viewport-wide lists.
+	   A field-width list must also be anchored to the field. */
+	.cbi-dropdown[open] > ul.dropdown {
+		left: 0 !important;
+		right: auto !important;
+		max-width: 100%;
 	}
-
-	header .nav {
-		flex: 3 3 80%;
-		margin: 2px 5px 2px 0;
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: flex-start;
+	.cbi-dropdown[open] > ul.dropdown > li { white-space: normal; overflow-wrap: anywhere; }
+	.cbi-value-field > :is(input, select, textarea, .cbi-dropdown), .cbi-value-field .cbi-checkbox { min-height: 44px; }
+	.cbi-value-field > input:is([type="checkbox"], [type="radio"]) { min-height: 0; }
+	.cbi-value-field .cbi-checkbox { align-items: center; }
+	.tabs > li > a, .cbi-tabmenu > li > a { min-height: 40px; padding: 8px 15px; }
+	.cbi-page-actions { gap: 8px; padding-inline: 0; }
+	.cbi-page-actions > :is(button, input, .btn, .cbi-button, .cbi-dropdown) {
+		min-height: 44px;
+		padding: 9px 15px;
 	}
-
-	header .nav a {
-		padding: 2px 6px;
-	}
-
-	header .pull-right {
-		display: flex;
-		flex-direction: column;
-		padding: 0;
-		justify-content: space-around;
-		margin: .2em 5px .2em auto;
-	}
-
-	.menu-dropdown, .dropdown-menu {
-		top: 23px;
-	}
-
-	.cbi-optionals,
-	.cbi-section-create {
-		padding: 0 0 14px 0;
-	}
-
-	#cbi-network-switch_vlan .th,
-	#cbi-network-switch_vlan .td {
-		flex-basis: 12%;
-	}
-
-	#cbi-network-switch_vlan .td.cbi-section-actions > * {
-		width: auto;
-		display: block;
-	}
-
-	#wifi_assoclist_table .td,
-	[data-page="admin-status-processes"] .td {
-		flex-basis: 50% !important;
-	}
-
-	[data-page="admin-status-processes"] .td[data-widget="button"] {
-		flex-basis: 33% !important;
-	}
-
-	[data-page="admin-status-processes"] .td[data-name="PID"],
-	[data-page="admin-status-processes"] .td[data-name="USER"] {
-		flex-basis: 25% !important;
-	}
-
-	[data-page="admin-system-fstab"] .td[data-widget="button"]::before,
-	[data-page="admin-system-startup"] .td[data-widget="button"]::before,
-	[data-page="admin-status-processes"] .td[data-widget="button"]::before {
-		display: none;
-	}
-
-	[data-name="bridge-vlan"] > div {
-		overflow: visible !important;
-	}
-
-	[data-name="bridge-vlan"] .td[data-title] {
-		flex-basis: 33%;
-	}
-
-	[data-name="bridge-vlan"] .td[data-title]::before {
-		content: attr(data-title);
-	}
-
-	[data-page="admin-network-network"] .td[data-name="_ifacebox"] {
-		flex-basis: 40%;
-	}
-
-	[data-page="admin-network-network"] .td[data-name="_ifacestat"] {
-		flex-basis: 60%;
-	}
+	.cbi-section .cbi-value { padding: 14px 0; }
+	.cbi-section .cbi-value:last-child { padding-bottom: 4px; }
 }
 
-@media screen and (max-device-width: 375px) {
-	.cbi-page-actions {
+@media (max-width: 680px) {
+	:root {
+		--ob-radius-card: 20px;
+		--ob-radius-nested: 15px;
+		--ob-radius-field: 11px;
+	}
+	.ob-current { display: none; }
+	header .brand { gap: 7px; max-width: 40%; }
+	#indicators { gap: 4px; }
+	#indicators a, header [data-indicator] { padding: 8px 10px; font-size: 12px; }
+	#maincontent.container {
+		padding: 16px max(12px, env(safe-area-inset-right)) 20px max(12px, env(safe-area-inset-left));
+	}
+	#maincontent h2 { font-size: 23px; line-height: 1.4; margin: 0 0 6px; }
+	.cbi-map-descr, .cbi-section-descr, p.cbi-section-descr { margin-bottom: 14px; }
+	.cbi-section, .cbi-map > .cbi-section, #view fieldset.cbi-section,
+	.cbi-section-node-tabbed, .panel, .node-main-login .cbi-section {
+		padding: 16px;
+		margin-bottom: 14px;
+	}
+	.cbi-section .cbi-section, .cbi-section fieldset { padding: 0; }
+	.cbi-section > legend, .cbi-section > h3 { font-size: 16px; }
+	.alert-message, .notification { padding: 14px 16px; margin-bottom: 14px; }
+	.alert-message .btn { max-width: 100%; white-space: normal; }
+	.cbi-optionals, .cbi-section-create { padding: 0; margin: 0; }
+	.cbi-page-actions { margin-bottom: 0; padding-top: 14px; }
+	.cbi-page-actions > :is(button, input, .btn, .cbi-button, .cbi-dropdown) {
+		flex: 1 1 auto;
+		padding-inline: 12px;
+	}
+	.cbi-page-actions > .cbi-button-apply { flex-grow: 2; }
+	.cbi-map.login { margin-top: 4vh; }
+	.hide-sm, .hide-xs { display: none !important; }
+	.network-status-table .ifacebox, .td .ifacebox { margin: 0 0 8px; width: 100%; }
+	.table .th, .table .td, .table .tr:first-child .th { padding: 12px 10px; }
+	.td .cbi-button, td .cbi-button { min-height: 40px; padding: 8px 12px; }
+	footer { padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); }
+	footer ul.breadcrumb { margin: 8px auto; flex-wrap: wrap; }
+
+	/* LuCI provides per-cell labels on structured rows. Only these tables can
+	   become cards. Unlabelled and sortable tables keep the fallback above. */
+	:is(#maincontent, #modal_overlay) .table:has(.td[data-title]:not([data-title=""])):not(:has([data-sortable-row], .cbi-section-table-filter)) > tbody {
+		display: block;
+	}
+	.table:has(.td[data-title]:not([data-title=""])):not(:has([data-sortable-row], .cbi-section-table-filter)) .tr:is(.table-titles, .cbi-section-table-titles, .cbi-section-table-descr) {
+		display: none;
+	}
+	.table:not(:has([data-sortable-row], .cbi-section-table-filter)) .tr:has(> .td[data-title]:not([data-title=""])) {
 		display: flex;
-		justify-content: space-between;
-		margin: 0 -1px;
+		align-items: flex-start;
+		flex-wrap: wrap;
+		padding: 12px;
+		margin-bottom: 10px;
+		gap: 12px;
+		background: var(--ob-card-2);
+		border-radius: var(--ob-radius-nested);
+	}
+	.table:not(:has([data-sortable-row], .cbi-section-table-filter)) .tr:has(> .td[data-title]:not([data-title=""])):last-child { margin-bottom: 0; }
+	.table:not(:has([data-sortable-row], .cbi-section-table-filter)) .tr:has(> .td[data-title]:not([data-title=""])) > .td {
+		display: block;
+		flex: 1 1 calc(50% - 6px);
+		min-width: 0;
+		max-width: 100%;
+		width: auto;
 		padding: 0;
+		border: none;
+		text-align: left;
+		white-space: normal;
+		overflow-wrap: anywhere;
 	}
-
-	.cbi-page-actions button {
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.cbi-page-actions .cbi-button {
-		flex: 1;
-		margin: 1px !important;
-		line-height: 2em;
-	}
-
-	.cbi-page-actions .cbi-button-negative,
-	.cbi-page-actions .cbi-button-primary,
-	.cbi-page-actions .cbi-button-apply {
-		flex: 3;
-	}
-
-	.cbi-section-actions .cbi-button {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		margin: 1px !important;
-	}
-
-	body[data-page="admin-network-wireless"] .td[data-name="_badge"] {
-		max-width: 50px;
-		align-self: center;
-	}
-
-	body[data-page="admin-network-wireless"] .td[data-name="_badge"] .ifacebadge {
-		display: flex;
-		align-items: center;
-		flex-direction: column;
-	}
-
-	body[data-page="admin-network-wireless"] .td[data-name="_stat"] {
-		flex-basis: 60%;
-	}
-
-	body[data-page="admin-network-network"] .td.cbi-section-actions::before,
-	body[data-page="admin-network-wireless"] .td.cbi-section-actions::before {
-		content: none !important;
-	}
-
-	[data-page="admin-network-network"] .td[data-name="_ifacebox"],
-	[data-page="admin-network-network"] .td[data-name="_ifacestat"] {
+	.table:not(:has([data-sortable-row], .cbi-section-table-filter)) .tr:has(> .td[data-title]:not([data-title=""])) > :is(.cbi-section-actions, .td:has(input:not([type="checkbox"], [type="radio"]), select, textarea, .cbi-dropdown, button)) {
 		flex-basis: 100%;
 	}
-
-	.td .ifacebox {
-		width: 100%;
-		margin: 0 !important;
-		flex-direction: row;
+	.table:not(:has([data-sortable-row], .cbi-section-table-filter)) .tr[data-title]:not(:has(> td.cbi-section-table-titles)):has(> .td[data-title]:not([data-title=""]))::before {
+		content: attr(data-title);
+		display: block;
+		padding: 0;
+		flex: 1 1 100%;
+		font-weight: 650;
 	}
-
-	.td .ifacebox .ifacebox-head {
-		min-width: 25%;
-		justify-content: space-around;
-		border-radius: 4px 0 0 4px;
+	.table:not(:has([data-sortable-row], .cbi-section-table-filter)) .tr > .td[data-title]:not([data-title=""])::before {
+		content: attr(data-title);
+		display: block;
+		font-size: 12px;
+		font-weight: 550;
+		color: var(--ob-text-2);
+		margin-bottom: 4px;
 	}
+	.table:not(:has([data-sortable-row], .cbi-section-table-filter)) .tr:has(> .td[data-title]) > .td.cbi-section-actions > div {
+		width: auto;
+		flex-wrap: wrap;
+	}
+	.table .tr .td.cbi-section-table-titles { font-weight: 650; }
+	.table .td > :is(input[type="text"], input[type="password"], select) {
+		background-color: var(--ob-card);
+		max-width: 100%;
+	}
+	.table .td[data-title] code { padding: 0; }
+}
 
-	.td .ifacebox .ifacebox-head,
-	.td .ifacebox .ifacebox-body {
-		display: flex;
-		border-bottom: none;
+@media (max-width: 440px) {
+	header:has(#indicators > :nth-child(2)) .brand:has(img) span {
+		position: absolute;
+		clip-path: inset(50%);
+		width: 1px;
+		height: 1px;
+	}
+	#ob-panel { width: 100%; border-radius: 0; }
+	.ob-panel-body {
+		padding: 14px max(12px, env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+		gap: 12px;
+	}
+	.ob-group { padding: 14px; }
+	.ob-swatches, .ob-wp-grid { gap: 10px; }
+	.ob-seg button { min-width: 0; padding-inline: 2px; min-height: 40px; }
+	.ob-wp-actions .ob-btn { padding-inline: 14px; }
+	#ob-panel .ob-field { width: 0; }
+	#maincontent .table .td > .cbi-button-remove { width: 100%; }
+	#maincontent .table .td:has(code, .label + .label) { flex-basis: 100%; }
+}
+@media (max-width: 360px) {
+	body > header { gap: 4px; }
+	.cbi-section, .cbi-map > .cbi-section, #view fieldset.cbi-section { padding-inline: 12px; }
+	.cbi-page-actions > :is(button, input, .btn, .cbi-button) { padding-inline: 9px; font-size: 13px; }
+	.ob-btn { padding-inline: 10px; }
+}
+
+
+/* Plugin-owned dialogs may live inside a CBI form. A backdrop filter would
+   turn that form into a containing block for position:fixed descendants. */
+:root[data-has-wallpaper] body[data-page^="admin-services-passwall"] .cbi-section:has(#modal-mask, #set_node_div) {
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+}
+body[data-page^="admin-services-passwall"] #modal-mask {
+	z-index: 1900;
+	width: 100%;
+	height: 100%;
+}
+body[data-page^="admin-services-passwall"] :is(#add_link_div, #reassign_group_div, #set_node_div),
+.oc.oc-confirm-overlay > .oc-confirm, .oc.oc-prompt-overlay > .oc-prompt {
+	max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	overflow-wrap: anywhere;
+}
+body[data-page^="admin-services-passwall"] :is(#add_link_div, #reassign_group_div, #set_node_div) {
+	z-index: 1901;
+	border-radius: var(--ob-radius-nested);
+	background: var(--ob-card) !important;
+	color: var(--ob-text);
+}
+body[data-page^="admin-services-passwall"] .value-field-custom {
+	max-width: 100%;
+	flex-wrap: wrap;
+	justify-content: center;
+}
+body[data-page^="admin-services-passwall"] .pw-group-select { max-width: 100%; }
+body[data-page^="admin-services-passwall"] #nodes_link_text { color: var(--ob-danger); }
+body[data-page^="admin-services-passwall"] #nodes_link { height: clamp(72px, 27dvh, 180px); }
+.oc.oc-confirm-overlay .oc-confirm-body { min-height: 0; overflow-y: auto; }
+.oc.oc-confirm-overlay .oc-confirm-actions, .oc.oc-prompt-overlay .oc-prompt-actions { flex-wrap: wrap; }
+
+/* PassWall changes its rows to flex at 1152px and keeps its own sort and
+   filter controls. Fit the actions within that row instead of squeezing them. */
+@media (max-width: 1152px) {
+	:is(#cbi-passwall-nodes, #cbi-passwall2-nodes) .table > tbody { display: block; }
+	body[data-page^="admin-services-passwall"] .table .tr:has(> .pw-actions) {
 		align-items: center;
+		padding-block: 10px;
+		border-bottom: 1px solid var(--ob-hairline);
 	}
+	body[data-page^="admin-services-passwall"] .table .tr > .td[class*="pw-"] {
+		padding: 6px 3px;
+		border: 0;
+		width: auto;
+		overflow-wrap: anywhere;
+		word-break: normal;
+	}
+	body[data-page^="admin-services-passwall"] .table .pw-actions > .node-wrapper {
+		width: 100%;
+		gap: 6px;
+		flex-wrap: wrap;
+	}
+	body[data-page^="admin-services-passwall"] .table .pw-actions .node-wrapper > .cbi-button {
+		flex: 1 0 auto;
+		padding-inline: 10px;
+		min-height: 38px;
+	}
+}
+@media (max-width: 540px) {
+	:is(#cbi-passwall-nodes, #cbi-passwall2-nodes) .table .tr > .pw-remark { flex: 1 1 calc(100% - 42px); }
+	:is(#cbi-passwall-nodes, #cbi-passwall2-nodes) .table .tr > :is(.pw-ping, .pw-tcping, .pw-urltest) { flex: 1 1 30%; }
+	body[data-page^="admin-services-passwall"] .table .pw-actions .node-wrapper > .cbi-button { flex: 1 0 29%; }
+}
 
-	.td .ifacebox .ifacebox-head > *,
-	.ifacebox .ifacebox-body > * {
-		margin: .125em;
+/* Dockerman renders plain td.cbi-value-field, without .td or data-title.
+   Keep plugin-hidden columns hidden and put the actions on their own line. */
+.fb-container #list-content td.cbi-value-field { padding-inline: 10px; }
+.fb-container #list-content .cbi-section-table-cell { white-space: nowrap; }
+:root[data-darkmode="true"] .fb-container #list-content td[class$="-icon"]::before { filter: invert(1); }
+@media (max-width: 680px) {
+	#maincontent .fb-container #list-content .cbi-section-table > tbody { display: block; }
+	.fb-container #list-content tr[data-filename] {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		padding: 12px 0;
+		border-bottom: 1px solid var(--ob-hairline);
 	}
+	.fb-container #list-content tr[data-filename] > td {
+		min-width: 0;
+		padding: 0;
+		border: none;
+		overflow-wrap: anywhere;
+	}
+	.fb-container #list-content tr[data-filename] > td[class$="-icon"] { flex-basis: 100%; }
+	.fb-container #list-content tr[data-filename] > .cbi-section-table-cell {
+		display: flex;
+		flex-wrap: wrap;
+		flex-basis: 100%;
+		gap: 6px;
+	}
+	.fb-container #list-content .cbi-button { padding-inline: 10px; flex: 1 0 auto; min-height: 40px; }
 }

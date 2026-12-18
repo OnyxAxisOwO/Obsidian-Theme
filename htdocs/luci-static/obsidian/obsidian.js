@@ -11,7 +11,7 @@
 	if (window.__obsidianControlCenter) return;
 	window.__obsidianControlCenter = true;
 
-	var VERSION = "1.1.0";
+	var VERSION = "1.2.1";
 	var GITHUB = "https://github.com/OnyxAxisOwO/Obsidian-Theme";
 
 	var root = document.documentElement;
@@ -19,6 +19,7 @@
 	/* ---- persistence helpers -------------------------------------------- */
 	var KEY = {
 		appearance: "obsidian.appearance",
+		sidebar: "obsidian.sidebarCollapsed",
 		accent: "obsidian.accent",          /* stores a seed colour ("" = monochrome) */
 		wallpaper: "obsidian.wallpaper",
 		wpfit: "obsidian.wpfit",
@@ -30,7 +31,13 @@
 		reduceMotion: "obsidian.reduceMotion"
 	};
 	function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
-	function lsSet(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+	function lsSet(k, v) {
+		try {
+			if (v === null) localStorage.removeItem(k);
+			else localStorage.setItem(k, v);
+			return true;
+		} catch (e) { return false; }
+	}
 
 	/* ---- Material-You tonal engine -------------------------------------- *
 	 * From one seed colour, derive a mode-appropriate accent always, and a
@@ -67,11 +74,21 @@
 		var achroma = p.s < 0.08;
 		var h = p.h, s = achroma ? 0 : Math.max(0.32, Math.min(0.85, p.s));
 		var sN = achroma ? 0 : 0.06, sV = achroma ? 0 : 0.12;
-		var rgb = hslToRgb(h, s, dark ? 0.80 : 0.42);
+		/* Bright greens and yellows need a lower lightness for white labels. */
+		var lightness = dark ? 0.80 : 0.42;
+		var rgb = hslToRgb(h, s, lightness);
+		function luminance(c) {
+			var v = c / 255;
+			return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+		}
+		while (!dark && 0.2126 * luminance(rgb[0]) + 0.7152 * luminance(rgb[1]) + 0.0722 * luminance(rgb[2]) > 0.175) {
+			lightness -= 0.01;
+			rgb = hslToRgb(h, s, lightness);
+		}
 		var v = {
 			"--ob-accent": "rgb(" + rgb[0] + ", " + rgb[1] + ", " + rgb[2] + ")",
 			"--ob-accent-rgb": rgb[0] + ", " + rgb[1] + ", " + rgb[2],
-			"--ob-accent-press": hslc(h, s, dark ? 0.70 : 0.34),
+			"--ob-accent-press": hslc(h, s, dark ? 0.70 : lightness * 0.8),
 			"--ob-accent-soft": hslc(h, Math.min(s, 0.55), dark ? 0.26 : 0.90),
 			"--ob-on-accent": dark ? "#0a0a0a" : "#ffffff"
 		};
@@ -92,7 +109,7 @@
 			v["--ob-fill-hover"] = hslc(h, sN, dark ? 0.20 : 0.90);
 			v["--ob-text"] = hslc(h, sN, dark ? 0.92 : 0.10);
 			v["--ob-text-2"] = hslc(h, sV, dark ? 0.80 : 0.30);
-			v["--ob-text-3"] = hslc(h, sV, dark ? 0.60 : 0.50);
+			v["--ob-text-3"] = hslc(h, sV, dark ? 0.69 : 0.40);
 		}
 		return v;
 	}
@@ -150,13 +167,13 @@
 		"linear-gradient(160deg,#3a3a3f,#1c1c20)": WALLPAPERS[9].value
 	};
 	function migrateWallpaper(v) {
-		var migrated = LEGACY_WALLPAPERS[v];
+		var migrated = Object.prototype.hasOwnProperty.call(LEGACY_WALLPAPERS, v) && LEGACY_WALLPAPERS[v];
 		if (migrated) { lsSet(KEY.wallpaper, migrated); return migrated; }
 		return v;
 	}
 
 	var WIDTHS = [["760px", "极窄"], ["1040px", "窄"], ["1320px", "标准"], ["1600px", "宽"], ["100%", "全宽"]];
-	var DEFAULT_WIDTH = "760px";
+	var DEFAULT_WIDTH = "1040px";
 	var WPFITS = [["cover", "填充"], ["contain", "适应"], ["stretch", "拉伸"], ["tile", "平铺"], ["center", "居中"]];
 	var DEFAULT_FIT = "cover";
 
@@ -167,11 +184,12 @@
 	function isGlobal() { return lsGet(KEY.themeGlobal, "1") === "1"; }   /* 全局着色 default ON */
 
 	function applyAppearance(mode) {
+		mode = root.getAttribute("data-force-appearance") || mode;
 		var dark = mode === "dark" ? true : mode === "light" ? false : mq.matches;
 		root.setAttribute("data-darkmode", dark ? "true" : "false");
 		root.setAttribute("data-appearance", mode);
 		var seed = lsGet(KEY.accent, "");
-		if (seed) applyTheme(seed, isGlobal());   /* re-tone for the new mode */
+		applyTheme(seed, isGlobal());   /* re-tone for the new mode */
 	}
 	function onSystemChange() { if (lsGet(KEY.appearance, "auto") === "auto") applyAppearance("auto"); }
 	try { mq.addEventListener("change", onSystemChange); } catch (e) { try { mq.addListener(onSystemChange); } catch (e2) {} }
@@ -210,6 +228,42 @@
 	function applyWidth(v) { if (v) root.style.setProperty("--ob-content-width", v); else root.style.removeProperty("--ob-content-width"); }
 	function applyToggle(attr, on) { if (on) root.setAttribute(attr, ""); else root.removeAttribute(attr); }
 
+	function applySettings() {
+		applyAppearance(lsGet(KEY.appearance, "auto"));
+		applyWallpaper(migrateWallpaper(lsGet(KEY.wallpaper, "")));
+		applyBlur(lsGet(KEY.blur, "0"));
+		applyDim(lsGet(KEY.dim, "0"));
+		applyWidth(lsGet(KEY.width, DEFAULT_WIDTH));
+		applyWpFit(lsGet(KEY.wpfit, DEFAULT_FIT));
+		applyToggle("data-reduce-transparency", lsGet(KEY.reduceTransparency, "0") === "1");
+		applyToggle("data-reduce-motion", lsGet(KEY.reduceMotion, "0") === "1");
+		applyToggle("data-sidebar-collapsed", lsGet(KEY.sidebar, "0") === "1");
+	}
+
+	/* Validate the entire backup before changing any stored preference. */
+	function validSettings(data) {
+		if (!data || typeof data !== "object" || Array.isArray(data)) return false;
+		return Object.keys(data).every(function (k) {
+			var v = data[k];
+			if (typeof v !== "string") return false;
+			switch (k) {
+			case KEY.appearance: return /^(auto|light|dark)$/.test(v);
+			case KEY.width: return WIDTHS.some(function (w) { return w[0] === v; });
+			case KEY.wpfit: return WPFITS.some(function (w) { return w[0] === v; });
+			case KEY.accent: return !v || !!parseSeed(v);
+			case KEY.blur: return /^([0-9]|[1-3][0-9]|40)$/.test(v);
+			case KEY.dim: return /^0(?:\.\d+)?$/.test(v) && Number(v) <= 0.7;
+			case KEY.wallpaper:
+				return !v || WALLPAPERS.some(function (w) { return w.value === v; }) ||
+					Object.prototype.hasOwnProperty.call(LEGACY_WALLPAPERS, v) ||
+					/^url\("(?:https?:\/\/|data:image\/)[^"\\\r\n]+"\)$/i.test(v);
+			case KEY.themeGlobal: case KEY.reduceMotion: case KEY.reduceTransparency: case KEY.sidebar:
+				return v === "0" || v === "1";
+			default: return false;
+			}
+		});
+	}
+
 	/* ---- wallpaper image re-encoder ------------------------------------- *
 	 * Uploads are downscaled + re-encoded so even big PNGs fit the localStorage
 	 * budget (the real reason "PNG didn't work" — base64 quota, not format).   */
@@ -246,6 +300,98 @@
 	/* ---- icons ---------------------------------------------------------- */
 	var ICON_FAB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="7" r="2.2"/><circle cx="16" cy="17" r="2.2"/><line x1="3" y1="7" x2="6" y2="7"/><line x1="10" y1="7" x2="21" y2="7"/><line x1="3" y1="17" x2="14" y2="17"/><line x1="18" y1="17" x2="21" y2="17"/></svg>';
 
+	/*! Lucide v1.94.0, https://lucide.dev
+	 * ISC License
+	 *
+	 * Copyright (c) 2026 Lucide Icons and Contributors
+	 *
+	 * Permission to use, copy, modify, and/or distribute this software for any
+	 * purpose with or without fee is hereby granted, provided that the above
+	 * copyright notice and this permission notice appear in all copies.
+	 *
+	 * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+	 * WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+	 * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+	 * ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+	 * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+	 * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+	 * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+	 *
+	 * ---
+	 *
+	 * The following icons are derived from Feather: chevron-down, log-out, menu, x.
+	 *
+	 * The MIT License (MIT) (for the icons listed above)
+	 *
+	 * Copyright (c) 2013-present Cole Bemis
+	 *
+	 * Permission is hereby granted, free of charge, to any person obtaining a copy
+	 * of this software and associated documentation files (the "Software"), to deal
+	 * in the Software without restriction, including without limitation the rights
+	 * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+	 * copies of the Software, and to permit persons to whom the Software is
+	 * furnished to do so, subject to the following conditions:
+	 *
+	 * The above copyright notice and this permission notice shall be included in all
+	 * copies or substantial portions of the Software.
+	 *
+	 * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+	 * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+	 * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+	 * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+	 * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+	 * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+	 * SOFTWARE.
+	 */
+	var ICONS = {
+		panel: '<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" />',
+		menu: '<path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" />',
+		close: '<path d="M18 6 6 18" /><path d="m6 6 12 12" />',
+		status: '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />',
+		system: '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" />',
+		network: '<rect x="16" y="16" width="6" height="6" rx="1" /><rect x="2" y="16" width="6" height="6" rx="1" /><rect x="9" y="2" width="6" height="6" rx="1" /><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3" /><path d="M12 12V8" />',
+		services: '<path d="M10 22V7a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 0 0-1-1H2" /><rect x="14" y="2" width="8" height="8" rx="1" />',
+		logout: '<path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />',
+		statistics: '<path d="M12 16v5" /><path d="M16 14.639V21" /><path d="M20 10.656V21" /><path d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15" /><path d="M4 18.463V21" /><path d="M8 14.656V21" />',
+		vpn: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />',
+		other: '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" />',
+		chevron: '<path d="m6 9 6 6 6-6" />'
+	};
+
+	function icon(key) {
+		var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+		svg.setAttribute("viewBox", "0 0 24 24");
+		svg.setAttribute("aria-hidden", "true");
+		svg.setAttribute("class", "ob-icon");
+		svg.innerHTML = Object.prototype.hasOwnProperty.call(ICONS, key) ? ICONS[key] : ICONS.other;
+		return svg;
+	}
+
+	function closeButton(dialog) {
+		var button = el("button", { "class": "ob-panel-close", type: "button", "aria-label": "关闭" }, [icon("close")]);
+		button.addEventListener("click", function () { dialog.close(); });
+		return button;
+	}
+
+	/* Modal dialogs provide focus containment, Escape and focus restoration.
+	   Only dismiss a backdrop click if the gesture also started outside. */
+	function bindDialog(dialog, onClose) {
+		function outside(event) {
+			var r = dialog.getBoundingClientRect();
+			return event.clientX < r.left || event.clientX > r.right ||
+				event.clientY < r.top || event.clientY > r.bottom;
+		}
+		var backdrop = false;
+		dialog.addEventListener("pointerdown", function (e) { backdrop = outside(e); });
+		dialog.addEventListener("click", function (e) {
+			if (backdrop && e.target === dialog && outside(e)) dialog.close();
+			backdrop = false;
+		});
+		dialog.addEventListener("close", function () {
+			if (!dialog.open) onClose();
+		});
+	}
+
 	/* ---- build helpers -------------------------------------------------- */
 	function el(tag, attrs, children) {
 		var n = document.createElement(tag);
@@ -264,9 +410,9 @@
 		body.forEach(function (b) { g.appendChild(b); });
 		return g;
 	}
-	function segment(items, getKey, onPick) {
+	function segment(items, onPick) {
 		var seg = el("div", { "class": "ob-seg", role: "group" });
-		var btns = {};
+		var btns = Object.create(null);
 		items.forEach(function (it) {
 			var b = el("button", { type: "button", text: it[1], "aria-pressed": "false" });
 			b.addEventListener("click", function () { onPick(it[0]); });
@@ -280,26 +426,25 @@
 	function build() {
 		if (document.getElementById("ob-fab")) return;
 
-		var fab = el("button", { id: "ob-fab", type: "button", "aria-label": "设置", title: "设置", "aria-expanded": "false", html: ICON_FAB });
-		var scrim = el("div", { id: "ob-scrim" });
-		var panel = el("div", { id: "ob-panel", role: "dialog", "aria-label": "设置", "aria-modal": "true" });
-
-		var closeBtn = el("button", { "class": "ob-panel-close", "aria-label": "关闭", html: "&times;" });
+		var fab = el("button", { id: "ob-fab", type: "button", "aria-label": "主题设置", title: "主题设置",
+			"aria-controls": "ob-panel", "aria-expanded": "false", html: ICON_FAB });
+		var panel = el("dialog", { id: "ob-panel", "aria-label": "主题设置" });
+		bindDialog(panel, function () { fab.setAttribute("aria-expanded", "false"); });
 		panel.appendChild(el("div", { "class": "ob-panel-head" }, [
-			el("div", { "class": "ob-panel-title", text: "设置" }),
-			closeBtn
+			el("div", { "class": "ob-panel-title", text: "主题设置" }),
+			closeButton(panel)
 		]));
 
 		var body = el("div", { "class": "ob-panel-body" });
 		panel.appendChild(body);
 
 		/* --- Appearance --- */
-		var appSeg = segment([["auto", "自动"], ["light", "浅色"], ["dark", "深色"]], null, function (m) { setAppearance(m); });
-		body.appendChild(group("外观", [appSeg.seg]));
+		var appSeg = segment([["auto", "自动"], ["light", "浅色"], ["dark", "深色"]], function (m) { setAppearance(m); });
+		if (!root.hasAttribute("data-force-appearance")) body.appendChild(group("外观", [appSeg.seg]));
 
 		/* --- Accent (Material You) --- */
 		var swatches = el("div", { "class": "ob-swatches" });
-		var swatchEls = {};
+		var swatchEls = Object.create(null);
 		ACCENTS.forEach(function (a) {
 			var isMono = !a.value;
 			/* Keep the neutral preset a complete, solid swatch like the other
@@ -307,42 +452,49 @@
 			   half-circle in the compact control panel. */
 			var bg = isMono ? "#1d1d1f" : a.value;
 			var ring = isMono ? "var(--ob-text-3)" : a.value;
-			var s = el("button", { type: "button", "class": "ob-swatch", title: a.name, "aria-pressed": "false",
+			var s = el("button", { type: "button", "class": "ob-swatch", title: a.name, "aria-label": a.name, "aria-pressed": "false",
 				style: "background:" + bg + ";color:" + ring });
 			s.addEventListener("click", function () { setAccent(a.value); });
 			swatchEls[a.value || "mono"] = s;
 			swatches.appendChild(s);
 		});
 		var colorInput = el("input", { type: "color", value: "#3b6ef0", "aria-label": "自定义主题色" });
-		var custom = el("button", { type: "button", "class": "ob-swatch ob-swatch-custom", title: "自定义", html: "+" }, [colorInput]);
+		var custom = el("label", { "class": "ob-swatch ob-swatch-custom", title: "自定义", html: "+" }, [colorInput]);
 		colorInput.addEventListener("input", function () { setAccent(colorInput.value); });
-		custom.addEventListener("click", function (e) { if (e.target === custom) colorInput.click(); });
 		swatches.appendChild(custom);
 		var globalSw = switchRow("全局着色 · 背景 / 容器 / 标签栏一起变色", function (on) { setGlobal(on); });
 		body.appendChild(group("主题色 · Material You", [swatches, globalSw.row]));
 
 		/* --- Wallpaper --- */
 		var grid = el("div", { "class": "ob-wp-grid" });
-		var wpEls = {};
+		var wpEls = Object.create(null);
 		WALLPAPERS.forEach(function (w) {
-			var t = el("button", { type: "button", "class": "ob-wp", title: w.name, "aria-pressed": "false",
+			var t = el("button", { type: "button", "class": "ob-wp", title: w.name, "aria-label": w.name, "aria-pressed": "false",
 				style: "background-image:" + (w.thumb || w.value) });
 			t.addEventListener("click", function () { setWallpaper(w.value); });
 			wpEls[w.value || "auto"] = t;
 			grid.appendChild(t);
 		});
-		var urlField = el("input", { type: "url", "class": "ob-field", placeholder: "粘贴图片链接 (https://…)" });
+		var urlField = el("input", { type: "url", "aria-label": "壁纸链接", "class": "ob-field", placeholder: "粘贴图片链接 (https://…)" });
 		var urlBtn = el("button", { type: "button", "class": "ob-btn ob-btn-accent", text: "应用" });
 		urlBtn.addEventListener("click", function () {
 			var u = urlField.value.trim();
-			if (u) setWallpaper('url("' + u.replace(/"/g, "%22") + '")');
+			if (!/^https?:\/\//i.test(u) || !urlField.checkValidity()) {
+				uploadHint.textContent = "请输入有效的 HTTP 或 HTTPS 图片链接。";
+				return;
+			}
+			try {
+				setWallpaper('url("' + new URL(u).href + '")');
+			} catch (e) {
+				uploadHint.textContent = "图片链接无效。";
+			}
 		});
 		urlField.addEventListener("keydown", function (e) { if (e.key === "Enter") urlBtn.click(); });
 
 		var fileInput = el("input", { type: "file", accept: "image/*", style: "display:none" });
 		var uploadBtn = el("button", { type: "button", "class": "ob-btn", text: "上传图片" });
 		uploadBtn.addEventListener("click", function () { fileInput.click(); });
-		var uploadHint = el("div", { "class": "ob-hint" });
+		var uploadHint = el("div", { "class": "ob-hint", role: "status" });
 		fileInput.addEventListener("change", function () {
 			var f = fileInput.files && fileInput.files[0];
 			fileInput.value = "";                 /* allow re-picking the same file */
@@ -358,13 +510,7 @@
 					var url = encodeWallpaper(img, mayHaveAlpha);
 					if (!url) { uploadHint.textContent = "图片太大，无法保存（受浏览器本地存储限制），请改用图片链接。"; return; }
 					var css = 'url("' + url + '")';
-					var prevWp = lsGet(KEY.wallpaper, "");
-					setWallpaper(css);
-					if (lsGet(KEY.wallpaper, "") !== css) {   /* quota error swallowed in lsSet → restore prior state */
-						setWallpaper(prevWp);
-						uploadHint.textContent = "无法保存该图片（超出本地存储限制），请改用图片链接。"; return;
-					}
-					uploadHint.textContent = "已设置自定义壁纸。";
+					if (setWallpaper(css)) uploadHint.textContent = "已设置自定义壁纸。";
 				};
 				img.onerror = function () { uploadHint.textContent = "无法解码该图片。"; };
 				img.src = r.result;
@@ -372,7 +518,7 @@
 			r.onerror = function () { uploadHint.textContent = "读取图片失败。"; };
 			r.readAsDataURL(f);
 		});
-		var fitSeg = segment(WPFITS, null, function (k) { setWpFit(k); });
+		var fitSeg = segment(WPFITS, function (k) { setWpFit(k); });
 		body.appendChild(group("壁纸", [
 			grid,
 			el("div", { "class": "ob-wp-actions" }, [urlField, urlBtn]),
@@ -383,10 +529,10 @@
 		]));
 
 		/* --- Blur & Dim --- */
-		var blurRange = el("input", { type: "range", "class": "ob-range", min: "0", max: "40", step: "1" });
+		var blurRange = el("input", { type: "range", "aria-label": "模糊", "class": "ob-range", min: "0", max: "40", step: "1" });
 		var blurVal = el("span", { "class": "ob-range-val" });
 		blurRange.addEventListener("input", function () { setBlur(blurRange.value, blurVal); });
-		var dimRange = el("input", { type: "range", "class": "ob-range", min: "0", max: "70", step: "1" });
+		var dimRange = el("input", { type: "range", "aria-label": "暗化", "class": "ob-range", min: "0", max: "70", step: "1" });
 		var dimVal = el("span", { "class": "ob-range-val" });
 		dimRange.addEventListener("input", function () { setDim(dimRange.value, dimVal); });
 		body.appendChild(group("壁纸调整", [
@@ -395,7 +541,7 @@
 		]));
 
 		/* --- Content width --- */
-		var widthSeg = segment(WIDTHS, null, function (w) { setWidth(w); });
+		var widthSeg = segment(WIDTHS, function (w) { setWidth(w); });
 		body.appendChild(group("内容宽度", [widthSeg.seg]));
 
 		/* --- Accessibility toggles --- */
@@ -411,7 +557,7 @@
 		var exportBtn = el("button", { type: "button", "class": "ob-btn ob-btn-accent", text: "导出设置" });
 		var importFileInput = el("input", { type: "file", accept: "application/json", style: "display:none" });
 		var importBtn = el("button", { type: "button", "class": "ob-btn", text: "导入设置" });
-		var backupHint = el("div", { "class": "ob-hint", style: "margin-top:6px" });
+		var backupHint = el("div", { "class": "ob-hint", role: "status", style: "margin-top:6px" });
 		exportBtn.addEventListener("click", function () {
 			var data = {};
 			for (var k in KEY) {
@@ -440,30 +586,17 @@
 			r.onload = function () {
 				try {
 					var data = JSON.parse(r.result);
-					for (var k in KEY) {
-						var keyName = KEY[k];
-						if (data && data[keyName] !== undefined) {
-							lsSet(keyName, data[keyName]);
-						} else {
-							lsSet(keyName, null);
-						}
+					if (!validSettings(data)) throw new Error("Invalid settings");
+					var previous = {};
+					Object.values(KEY).forEach(function (key) { previous[key] = lsGet(key, null); });
+					if (!Object.values(KEY).every(function (key) {
+						return lsSet(key, data[key] === undefined ? null : data[key]);
+					})) {
+						Object.values(KEY).forEach(function (key) { lsSet(key, previous[key]); });
+						backupHint.textContent = "本地存储空间不足，未导入设置。";
+						return;
 					}
-					applyTheme(lsGet(KEY.accent, ""), lsGet(KEY.themeGlobal, "1") === "1");
-					applyWallpaper(lsGet(KEY.wallpaper, ""));
-					
-					var blurValParsed = lsGet(KEY.blur, "");
-					if (blurValParsed !== "") applyBlur(parseInt(blurValParsed, 10) || 0);
-					else root.style.removeProperty("--ob-wallpaper-blur");
-
-					var dimValParsed = lsGet(KEY.dim, "");
-					if (dimValParsed !== "") applyDim(parseFloat(dimValParsed) || 0);
-					else root.style.removeProperty("--ob-wallpaper-dim");
-
-					applyWidth(lsGet(KEY.width, DEFAULT_WIDTH));
-					applyWpFit(lsGet(KEY.wpfit, ""));
-					applyToggle("data-reduce-transparency", lsGet(KEY.reduceTransparency, "0") === "1");
-					applyToggle("data-reduce-motion", lsGet(KEY.reduceMotion, "0") === "1");
-					applyAppearance(lsGet(KEY.appearance, "auto"));
+					applySettings();
 					hydrate();
 					backupHint.textContent = "设置已成功导入！";
 				} catch (e) {
@@ -488,8 +621,7 @@
 		resetBtn.addEventListener("click", resetAll);
 		body.appendChild(el("div", { "class": "ob-panel-foot" }, [resetBtn]));
 
-		document.body.appendChild(fab);
-		document.body.appendChild(scrim);
+		document.querySelector("body > header").appendChild(fab);
 		document.body.appendChild(panel);
 
 		/* ---- reflect helpers ---- */
@@ -497,6 +629,7 @@
 			for (var k in swatchEls) swatchEls[k].setAttribute("aria-pressed", "false");
 			var key = val || "mono";
 			if (swatchEls[key]) swatchEls[key].setAttribute("aria-pressed", "true");
+			custom.classList.toggle("ob-selected", !swatchEls[key]);
 			if (val && /^#([0-9a-f]{6})$/i.test(val)) colorInput.value = val;
 		}
 		function reflectWallpaper(val) {
@@ -509,7 +642,16 @@
 		function setAppearance(mode) { applyAppearance(mode); lsSet(KEY.appearance, mode); appSeg.reflect(mode); }
 		function setAccent(val) { applyTheme(val, isGlobal()); lsSet(KEY.accent, val || null); reflectAccent(val); }
 		function setGlobal(on) { lsSet(KEY.themeGlobal, on ? "1" : "0"); applyTheme(lsGet(KEY.accent, ""), on); }
-		function setWallpaper(val) { applyWallpaper(val); lsSet(KEY.wallpaper, val || null); reflectWallpaper(WALLPAPERS.some(function (w) { return w.value === val; }) ? val : ""); }
+		function setWallpaper(val) {
+			if (!lsSet(KEY.wallpaper, val || null)) {
+				uploadHint.textContent = "本地存储空间不足或不可用，未更改壁纸。";
+				return false;
+			}
+			uploadHint.textContent = "";
+			applyWallpaper(val);
+			reflectWallpaper(val);
+			return true;
+		}
 		function setBlur(px, label) { applyBlur(px); lsSet(KEY.blur, String(px)); if (label) label.textContent = px + "px"; }
 		function setDim(v, label) { var f = (v / 100).toFixed(2); applyDim(f); lsSet(KEY.dim, f); if (label) label.textContent = v + "%"; }
 		function setWidth(v) { applyWidth(v); lsSet(KEY.width, v); widthSeg.reflect(v); }
@@ -517,33 +659,24 @@
 
 		function resetAll() {
 			for (var k in KEY) lsSet(KEY[k], null);
-			applyTheme("", false); applyWallpaper("");
-			root.style.removeProperty("--ob-wallpaper-blur");
-			root.style.removeProperty("--ob-wallpaper-dim");
-			applyWidth(DEFAULT_WIDTH);
-			applyWpFit("");
-			applyToggle("data-reduce-transparency", false);
-			applyToggle("data-reduce-motion", false);
-			applyAppearance("auto");
+			applySettings();
 			uploadHint.textContent = "";
+			backupHint.textContent = "";
+			urlField.value = "";
 			hydrate();
 		}
 
-		/* ---- open / close ---- */
-		function open() { panel.classList.add("ob-open"); scrim.classList.add("ob-open"); fab.setAttribute("aria-expanded", "true"); }
-		function close() { panel.classList.remove("ob-open"); scrim.classList.remove("ob-open"); fab.setAttribute("aria-expanded", "false"); }
-		fab.addEventListener("click", function () { panel.classList.contains("ob-open") ? close() : open(); });
-		closeBtn.addEventListener("click", close);
-		scrim.addEventListener("click", close);
-		document.addEventListener("keydown", function (e) { if (e.key === "Escape" && panel.classList.contains("ob-open")) close(); });
+		fab.addEventListener("click", function () {
+			panel.showModal();
+			fab.setAttribute("aria-expanded", "true");
+		});
 
 		/* ---- hydrate UI from stored state ---- */
 		function hydrate() {
 			appSeg.reflect(lsGet(KEY.appearance, "auto"));
 			reflectAccent(lsGet(KEY.accent, ""));
-			var wp = migrateWallpaper(lsGet(KEY.wallpaper, ""));
-			applyWallpaper(wp);
-			reflectWallpaper(WALLPAPERS.some(function (w) { return w.value === wp; }) ? wp : "");
+			reflectWallpaper(lsGet(KEY.wallpaper, ""));
+			document.dispatchEvent(new Event("obsidian-settings-change"));
 			var blur = parseInt(lsGet(KEY.blur, "0"), 10) || 0; blurRange.value = blur; blurVal.textContent = blur + "px";
 			var dim = Math.round((parseFloat(lsGet(KEY.dim, "0")) || 0) * 100); dimRange.value = dim; dimVal.textContent = dim + "%";
 			widthSeg.reflect(lsGet(KEY.width, DEFAULT_WIDTH));
@@ -557,7 +690,7 @@
 
 	/* small iOS switch builder */
 	function switchRow(label, onChange) {
-		var input = el("input", { type: "checkbox" });
+		var input = el("input", { type: "checkbox", "aria-label": label });
 		var track = el("span", { "class": "ob-switch-track" });
 		var sw = el("label", { "class": "ob-switch" }, [input, track]);
 		input.addEventListener("change", function () { onChange(input.checked); });
@@ -565,48 +698,168 @@
 		return { row: row, set: function (on) { input.checked = !!on; } };
 	}
 
-	/* ---- navigation dropdowns: hover opens (CSS), click/tap pins (touch) - */
-	function closeAllDropdowns(except) {
-		var open = document.querySelectorAll("header .nav li.dropdown.ob-open");
-		for (var i = 0; i < open.length; i++) if (open[i] !== except) open[i].classList.remove("ob-open");
-	}
-	function setupDropdowns() {
-		if (window.__obsidianDropdowns) return;
-		window.__obsidianDropdowns = true;
+	/* The desktop sidebar and phone drawer share one list and one expansion state. */
+	function setupNavigation() {
+		var menu = document.getElementById("topmenu");
+		var sidebar = document.getElementById("ob-sidebar");
+		var header = document.querySelector("body > header");
+		if (!menu || !sidebar || !header) return;
+		if (!menu.children.length) {
+			menu.addEventListener("obsidian-menu-ready", setupNavigation, { once: true });
+			return;
+		}
 
-		document.addEventListener("click", function (e) {
-			var t = e.target;
-			if (!t || !t.closest) return;
-			var toggle = t.closest("header .nav li.dropdown > a");
-			if (toggle) {
-				var li = toggle.parentNode;
-				if (li.getElementsByClassName("dropdown-menu").length) {
-					e.preventDefault();
-					var willOpen = !li.classList.contains("ob-open");
-					closeAllDropdowns(willOpen ? li : null);
-					li.classList.toggle("ob-open", willOpen);
-					return;
-				}
-			}
-			if (t.closest("header .nav .dropdown-menu a")) { closeAllDropdowns(); return; }
-			if (!t.closest("header .nav li.dropdown.ob-open")) closeAllDropdowns();
+		var compact = window.matchMedia("(max-width: 920px), (max-width: 1024px) and (max-height: 500px)");
+		var toggle = el("button", { id: "ob-nav-toggle", type: "button", "aria-controls": "ob-sidebar" });
+		var current = el("span", { "class": "ob-current" });
+		header.prepend(toggle);
+		header.querySelector(".brand").after(current);
+
+		var name = sidebar.getAttribute("aria-label");
+		var drawer = el("dialog", { id: "ob-drawer", "aria-label": name });
+		var dismiss = closeButton(drawer);
+		drawer.appendChild(el("div", { "class": "ob-panel-head" }, [
+			el("strong", { text: name }), dismiss
+		]));
+		sidebar.after(drawer);
+		// A close event can arrive after rotation has restored the desktop view.
+		bindDialog(drawer, renderSidebar);
+
+		var groups = menu.querySelectorAll(":scope > li > button");
+		function expand(group) {
+			groups.forEach(function (button) {
+				button.setAttribute("aria-expanded", String(button === group));
+				button.nextElementSibling.hidden = button !== group;
+			});
+		}
+		function reflectPage() {
+			var item = menu.querySelector(":scope > li.active");
+			var link = menu.querySelector("li.active > a");
+			current.textContent = link ? link.textContent : "";
+			expand(item && item.querySelector("button"));
+		}
+
+		menu.querySelectorAll(":scope > li").forEach(function (item, index) {
+			var control = item.firstElementChild;
+			control.prepend(icon(item.dataset.section));
+			if (control.tagName !== "BUTTON") return;
+			var list = control.nextElementSibling;
+			list.id = "ob-group-" + index;
+			control.setAttribute("aria-controls", list.id);
+			control.appendChild(icon("chevron"));
+			control.addEventListener("click", function () {
+				expand(list.hidden ? control : null);
+				control.scrollIntoView({ block: "nearest" });
+			});
 		});
-		document.addEventListener("mouseover", function (e) {
-			var t = e.target;
-			if (!t || !t.closest) return;
-			var navItem = t.closest("header .nav > li");
-			if (navItem) {
-				var pinned = document.querySelector("header .nav li.dropdown.ob-open");
-				if (pinned && pinned !== navItem) {
-					pinned.classList.remove("ob-open");
-				}
-			}
+		reflectPage();
+		menu.addEventListener("obsidian-page-change", reflectPage);
+		menu.addEventListener("click", function (event) {
+			if (drawer.open && event.target.closest("a")) drawer.close();
 		});
-		document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeAllDropdowns(); });
+		menu.addEventListener("keydown", function (event) {
+			if (event.key !== "Escape" || drawer.open) return;
+			var button = menu.querySelector('button[aria-expanded="true"]');
+			if (button) { expand(null); button.focus(); }
+		});
+
+		function renderSidebar() {
+			var collapsed = root.hasAttribute("data-sidebar-collapsed");
+			// A queued dialog close may be the first notification of a resize.
+			if (compact.matches && sidebar.parentNode !== drawer) drawer.appendChild(sidebar);
+			if (!compact.matches && sidebar.parentNode === drawer) drawer.before(sidebar);
+			document.body.classList.toggle("ob-desktop-nav", !compact.matches);
+			sidebar.inert = !compact.matches && collapsed;
+			toggle.setAttribute("aria-expanded", String(compact.matches ? drawer.open : !collapsed));
+			toggle.title = compact.matches ? name : collapsed ? "展开侧栏" : "收起侧栏";
+			toggle.setAttribute("aria-label", toggle.title);
+			toggle.replaceChildren(icon(compact.matches ? "menu" : "panel"));
+		}
+		function changeLayout() {
+			document.body.classList.remove("ob-nav-motion");
+			if (drawer.open) drawer.close();
+			renderSidebar();
+		}
+		toggle.addEventListener("click", function () {
+			if (compact.matches) {
+				drawer.showModal();
+				toggle.setAttribute("aria-expanded", "true");
+				return;
+			}
+			document.body.classList.add("ob-nav-motion");
+			var collapsed = root.toggleAttribute("data-sidebar-collapsed");
+			lsSet(KEY.sidebar, collapsed ? "1" : null);
+			renderSidebar();
+		});
+		document.addEventListener("obsidian-settings-change", renderSidebar);
+		compact.addEventListener("change", changeLayout);
+		changeLayout();
 	}
 
-	function init() { build(); setupDropdowns(); }
+	/* LuCI appends #modal_overlay after the theme loads. Unlike the theme's
+	   native dialogs it is a div, so Tab can otherwise reach the page behind it.
+	   Leave Escape, saving and stacked editor navigation to LuCI. */
+	function setupLuCIOverlays() {
+		/* createHandlerFn can disable a trigger before showModal(), then disable
+		   Dismiss before hideModal(). Neither focusout alone identifies a close. */
+		var lastControl = null;
+		var closeObserver = new MutationObserver(function () {
+			if (document.body.classList.contains("modal-overlay-active")) return;
+			closeObserver.disconnect();
+			var previous = lastControl;
+			lastControl = null;
+			requestAnimationFrame(function () {
+				if (previous && previous.isConnected && !document.body.classList.contains("modal-overlay-active") &&
+				    (document.activeElement === document.body || document.activeElement.closest("#modal_overlay")))
+					previous.focus({ preventScroll: true });
+			});
+		});
+		document.addEventListener("focusin", function (event) {
+			if (event.target.id === "modal_overlay") {
+				closeObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+			}
+			else if (!document.body.classList.contains("modal-overlay-active")) {
+				lastControl = event.target;
+			}
+		});
+		document.addEventListener("keydown", function (event) {
+			if (event.key !== "Tab" || event.defaultPrevented) return;
+			var overlay = event.target.closest("body.modal-overlay-active > #modal_overlay");
+			if (!overlay) return;
+			var controls = Array.from(overlay.querySelectorAll(
+				'a[href], button, input, select, textarea, [tabindex], [contenteditable="true"]'
+			)).filter(function (item) {
+				return item.tabIndex >= 0 && !item.matches(":disabled") && !item.closest("[inert]") &&
+					item.getClientRects().length && getComputedStyle(item).visibility === "visible";
+			});
+			var first = controls[0], last = controls[controls.length - 1];
+			if (!first || event.target === overlay || event.target === (event.shiftKey ? first : last)) {
+				event.preventDefault();
+				((event.shiftKey ? last : first) || overlay).focus();
+			}
+		});
 
+		/* The validation tooltip is attached to body, even inside a dialog.
+		   LuCI aligns it to the field's left edge, which may be off to the right
+		   of a horizontally scrolled table. */
+		document.addEventListener("tooltip-open", function (event) {
+			var tip = event.target;
+			if (!tip.matches("body > .cbi-tooltip")) return;
+			var bounds = tip.getBoundingClientRect();
+			var left = Math.max(8, Math.min(bounds.left, root.clientWidth - bounds.width - 8));
+			tip.style.left = (left + window.scrollX) + "px";
+		});
+	}
+
+	function init() {
+		if (!document.querySelector("body > header")) return;
+		build();
+		setupNavigation();
+		setupLuCIOverlays();
+	}
+
+	/* This script loads in the head of both LuCI and the standalone preview. */
+	applySettings();
 	if (document.readyState === "loading")
 		document.addEventListener("DOMContentLoaded", init);
 	else

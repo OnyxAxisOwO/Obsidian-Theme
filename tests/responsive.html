@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>Obsidian 响应式回归检查</title>
+<style>
+	body { font: 15px/1.5 system-ui; }
+	iframe { border: 0; }
+	pre { white-space: pre-wrap; }
+</style>
+<h1>Obsidian 响应式回归检查</h1>
+<pre role="status">正在检查…</pre>
+<iframe height="700" title="主题预览"></iframe>
+<script>
+"use strict";
+const frame = document.querySelector("iframe");
+const report = document.querySelector("pre");
+const failures = [];
+const find = selector => frame.contentDocument.querySelector(selector);
+const all = selector => Array.from(frame.contentDocument.querySelectorAll(selector));
+const tick = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+let checks = 0;
+
+function check(condition, message) {
+	checks++;
+	if (!condition) failures.push(frame.width + "px · " + message);
+}
+async function load(url) {
+	await new Promise(resolve => {
+		frame.onload = resolve;
+		frame.src = url;
+	});
+}
+async function resize(width) {
+	frame.width = width;
+	await tick();
+}
+function fits(node) {
+	return node.scrollWidth <= node.clientWidth + 1;
+}
+function checkLayout(page) {
+	check(fits(find("html")), page + " 整页溢出");
+	for (const node of all("header, .cbi-section, .cbi-page-actions, .demo-tile, .cbi-value, .tr, .ob-group")) {
+		if (node.clientWidth) check(fits(node), page + " 溢出 " + node.className);
+	}
+}
+
+async function run() {
+	await resize(320);
+	await load("../index.html");
+	// Keep the test sweep out of the browser’s navigation history.
+	frame.contentWindow.history.pushState = () => {};
+	const toggle = find("#ob-nav-toggle");
+	const drawer = find("#ob-drawer");
+	const sidebar = find("#ob-sidebar");
+	const routes = all("#topmenu [data-route]");
+	const widths = [320, 375, 390, 600, 680, 681, 768, 920, 921, 1024, 1440];
+
+	check(routes.length >= 13, "预览缺少菜单项");
+	for (const width of widths) {
+		await resize(width);
+		report.textContent = "检查中 · " + width + "px";
+		const mobile = width <= 920;
+		check(drawer.contains(sidebar) === mobile, "侧栏模式错误");
+		if (mobile) {
+			toggle.click();
+			check(drawer.open && fits(sidebar), "抽屉未展开或横向溢出");
+			const button = find('[data-section="network"] button');
+			for (let i = 0; i < 10; i++) button.click();
+			find('[data-section="system"] button').click();
+			button.click();
+			check(all("#topmenu ul:not([hidden])").length === 1, "分组重叠");
+			button.click();
+			check(button.nextElementSibling.hidden, "菜单无法收起");
+		}
+		if (!mobile && sidebar.inert) toggle.click();
+		for (const link of routes) {
+			if (mobile && !drawer.open) toggle.click();
+			const group = link.closest("[data-section]").querySelector("button");
+			if (group && group.nextElementSibling.hidden) group.click();
+			check(link.offsetHeight > 0 && !sidebar.inert, link.dataset.route + " 链接不可见");
+			link.click();
+			const page = link.dataset.route;
+			check(!drawer.open, "跳转后未关闭抽屉");
+			check(find('#topmenu [aria-current="page"]') === link, page + " 高亮错误");
+			check(find("#maincontent").children.length, page + " 页面为空");
+			if (page === "interfaces") {
+				find('[data-tab="WAN"]').click();
+				check(all(".tabpane:not([hidden])").length === 1 && find('[data-pane="WAN"]').offsetHeight, "WAN 标签切换失败");
+				find('[data-tab="WAN6"]').click();
+				check(find('[data-pane="WAN6"]').innerText.includes("IPv6 地址"), "WAN6 地址类型错误");
+			}
+			const add = find("[data-add]");
+			if (add) add.click();
+			checkLayout(page);
+		}
+		find("#ob-fab").click();
+		check(find("#ob-panel").open && fits(find(".ob-panel-body")), "主题设置溢出");
+		find("#ob-panel .ob-panel-close").click();
+		if (width === 920) toggle.click();
+		if (width === 921) {
+			check(!drawer.open && toggle.getAttribute("aria-expanded") === String(!sidebar.inert), "跨断点后开关状态不一致");
+		}
+	}
+
+	if (sidebar.inert) toggle.click();
+	for (let i = 0; i < 7; i++) {
+		toggle.click();
+		await tick();
+		check(sidebar.clientWidth >= 220, "伸缩时菜单文字被挤压");
+		check(find("#maincontent").getBoundingClientRect().left >= sidebar.getBoundingClientRect().right - 1, "伸缩时左栏覆盖内容");
+	}
+	await Promise.all(sidebar.getAnimations().map(animation => animation.finished));
+	check(sidebar.inert && sidebar.getBoundingClientRect().right <= 1, "侧栏收起后仍然可见");
+	await load("../index.html");
+	check(find("#ob-sidebar").inert, "刷新后收起状态丢失");
+
+	await resize(320);
+	await load("luci.html");
+	await frame.contentWindow.menuReady;
+	check(find("#ob-nav-toggle"), "异步加载菜单失败");
+	check(find('#topmenu [aria-current="page"]').getAttribute("href") === "/admin/network/network", "LuCI 路由错误");
+	check(find("#tabmenu .active a").textContent === "LAN", "子标签高亮错误");
+	check(!find(".cbi-value.hidden").offsetHeight, "条件字段意外显示");
+	check(find("#wide").scrollWidth > find("#wide").clientWidth && find("#wide th").offsetWidth, "无标签表格丢失标题或不能滚动");
+	checkLayout("LuCI");
+	find("#ob-nav-toggle").click();
+	find('[data-section="services"] button').click();
+	const nav = find("#ob-sidebar");
+	check(nav.scrollHeight > nav.clientHeight && fits(nav), "长菜单无法独立滚动");
+	find("#ob-drawer .ob-panel-close").click();
+	frame.height = 430;
+	await resize(956);
+	check(frame.contentWindow.innerHeight === 430, "横屏测试高度错误");
+	check(find("#ob-drawer").contains(nav) && !find("#ob-drawer").open, "横屏手机未使用抽屉");
+	find("#ob-nav-toggle").click();
+	check(nav.scrollHeight > nav.clientHeight && fits(nav), "横屏时长菜单无法滚动");
+	frame.height = 700;
+	await resize(1024);
+	if (nav.inert) find("#ob-nav-toggle").click();
+	await tick();
+	check(nav.parentNode === find("body") && nav.offsetWidth > 0 && !nav.inert, "切回桌面后菜单不可见");
+	checkLayout("LuCI");
+	report.textContent = widths.length + " 种宽度 · " + routes.length + " 个页面 · " + checks + " 项检查\n" +
+		(failures.length ? "失败 " + failures.length + "\n" + failures.join("\n") : "全部通过");
+}
+const key = "obsidian.sidebarCollapsed";
+const initial = localStorage.getItem(key);
+run().catch(error => { report.textContent = failures.join("\n") + "\n" + error.stack; }).finally(() => {
+	if (initial === null) localStorage.removeItem(key);
+	else localStorage.setItem(key, initial);
+});
+</script>
+</html>

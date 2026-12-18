@@ -1,8 +1,7 @@
 /* ==========================================================================
    Obsidian — a clean modern theme layer for LuCI
-   Loaded AFTER cascade.css (the functional bootstrap base). This file only
-   re-skins: design tokens, wallpaper, motion and the Control Center.
-   Functional widget behaviour stays with the base.
+   Loaded between cascade.css (the bootstrap base) and mobile.css.
+   Defines design tokens, page layout, navigation and theme settings.
 
    --------------------------------------------------------------------------
    Design language
@@ -17,7 +16,7 @@
 
    A border only appears where tone cannot carry the meaning: focus rings,
    selected states and row dividers. Cards are flat — elevation is reserved
-   for things that genuinely float (menus, the settings panel, the FAB).
+   for things that float (menus and dialogs).
 
    Radius follows the same ladder: the bigger the container, the rounder it
    is (28 / 20 / 12), and anything you act on is a pill.
@@ -52,7 +51,7 @@
 	--ob-accent: #0a0a0a;
 	--ob-accent-rgb: 10, 10, 10;
 	--ob-accent-press: #333333;
-	--ob-accent-soft: #e2e7ea;
+	--ob-accent-soft: #e5ebf0;
 	--ob-on-accent: #ffffff;
 	--ob-on-accent-soft: var(--ob-text);
 
@@ -70,10 +69,10 @@
 	--ob-radius-xl: var(--ob-radius-card);
 
 	/* Content column width — adjustable from the Settings panel */
-	--ob-content-width: 760px;
+	--ob-content-width: 1040px;
 
 	/* Surface ladder (light) — deeper nesting reads as a darker tone */
-	--ob-bg: #f6f8f9;
+	--ob-bg: #f4f6f8;
 	--ob-card: #ffffff;
 	--ob-card-2: #eef2f4;
 	--ob-card-strong: #ffffff;
@@ -88,7 +87,7 @@
 	/* Text (light) */
 	--ob-text: #0a0a0a;
 	--ob-text-2: #47474d;
-	--ob-text-3: #6c6c75;
+	--ob-text-3: #5f686d;
 
 	/* State layers — a translucent wash of the content colour, so one rule
 	   works on every step of the ladder without hard-coding a hover colour. */
@@ -108,33 +107,20 @@
 	--ob-wallpaper-blur: 0px;
 	--ob-wallpaper-dim: 0;
 	--ob-wallpaper-scrim: 0;
+	--ob-danger: #ad322b;
+	--ob-warning: #90550a;
+	--ob-success: #186648;
 
 	/* Easings — state changes are quick, things that enter the page use the
 	   emphasized curve. */
 	--ob-ease: cubic-bezier(.2, 0, 0, 1);
 	--ob-spring: cubic-bezier(.16, 1, .3, 1);
 
-	/* Re-tint EVERY base semantic colour to the accent, so LuCI's green
-	   "save", blue "apply", red buttons, focus glow, labels and alerts all
-	   become monochrome (and follow the Material-You accent when enabled). */
+	/* Follow the accent for primary actions. Keep semantic state colours. */
 	--primary-color-high: var(--ob-accent);
 	--primary-color-medium: var(--ob-accent);
 	--primary-color-low: var(--ob-accent-press);
 	--on-primary-color: var(--ob-on-accent);
-	--success-color-high-rgb: var(--ob-accent-rgb);
-	--success-color-high: var(--ob-accent);
-	--success-color-medium: var(--ob-accent);
-	--success-color-low: var(--ob-accent-press);
-	--on-success-color: var(--ob-on-accent);
-	--error-color-high-rgb: var(--ob-accent-rgb);
-	--error-color-high: var(--ob-accent);
-	--error-color-medium: var(--ob-accent);
-	--error-color-low: var(--ob-accent-press);
-	--on-error-color: var(--ob-on-accent);
-	--warn-color-high: var(--ob-accent);
-	--warn-color-medium: var(--ob-accent);
-	--warn-color-low: var(--ob-accent-press);
-	--on-warn-color: var(--ob-on-accent);
 	--focus-color-rgb: var(--ob-accent-rgb);
 
 	--background-color-s: 0%;
@@ -151,7 +137,10 @@
 	--ob-accent-soft: #2b383c;
 	--ob-on-accent: #000000;
 
-	--ob-bg: #0d1416;
+	--ob-danger: #ffaaa1;
+	--ob-warning: #f3c16e;
+	--ob-success: #83d7b2;
+	--ob-bg: #101518;
 	--ob-card: #171f21;
 	--ob-card-2: #1d2629;
 	--ob-card-strong: #263236;
@@ -164,7 +153,7 @@
 
 	--ob-text: #f5f5f5;
 	--ob-text-2: #b4b4b4;
-	--ob-text-3: #82828a;
+	--ob-text-3: #a0abb0;
 
 	--ob-state-hover: color-mix(in srgb, var(--ob-text) 9%, transparent);
 	--ob-state-press: color-mix(in srgb, var(--ob-text) 14%, transparent);
@@ -183,17 +172,23 @@
 ---------------------------------------------------------------------------- */
 html {
 	background: transparent;
-	scroll-behavior: smooth;
+	scrollbar-gutter: stable;
+	scroll-padding-top: var(--ob-header-height);
+	-webkit-text-size-adjust: 100%;
 }
 
 body {
 	font-family: var(--ob-font);
+	font-size: 14px;
+	line-height: 1.5;
 	color: var(--ob-text);
 	background: transparent !important;
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
 	letter-spacing: 0;
 	min-height: 100vh;
+	min-height: 100dvh;
+	overflow-y: auto;
 	margin: 0 !important;      /* base sets 5px padding → kills the full-bleed header */
 	padding: 0 !important;
 }
@@ -204,7 +199,7 @@ body {
 /* The fixed wallpaper layer + readability scrims */
 #ob-bg {
 	position: fixed;
-	inset: -4% -4% -4% -4%;
+	inset: calc(-1 * var(--ob-wallpaper-blur));
 	z-index: -2;
 	background-color: var(--ob-bg);                            /* fills letterbox / centre / tile gaps */
 	background-image: var(--ob-wallpaper);
@@ -212,9 +207,7 @@ body {
 	background-position: center;
 	background-repeat: var(--ob-wallpaper-repeat, no-repeat);
 	filter: blur(var(--ob-wallpaper-blur)) saturate(1.08);
-	transform: scale(1.06);
 	transition: filter .45s var(--ob-ease), background-image .45s var(--ob-ease);
-	will-change: filter;
 }
 #ob-bg-dim {
 	position: absolute;
@@ -225,27 +218,30 @@ body {
 	transition: background .35s var(--ob-ease);
 }
 
+/* Keep unboxed page headings readable against both light and dark images. */
+:root[data-has-wallpaper] #ob-bg-dim::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: color-mix(in srgb, var(--ob-bg) 64%, transparent);
+}
+
 /* When a real wallpaper is chosen, surfaces turn to frosted glass so the
    image shows through (set via data-has-wallpaper by obsidian.js). Without
    a wallpaper the ladder stays fully opaque and tone does all the work. */
-:root[data-has-wallpaper] .cbi-section,
-:root[data-has-wallpaper] .panel {
+:root[data-has-wallpaper]:not([data-reduce-transparency]) .cbi-section,
+:root[data-has-wallpaper]:not([data-reduce-transparency]) .panel {
 	background: color-mix(in srgb, var(--ob-card) 78%, transparent);
 	-webkit-backdrop-filter: blur(22px) saturate(150%);
 	backdrop-filter: blur(22px) saturate(150%);
 }
-:root[data-has-wallpaper] .tabs,
-:root[data-has-wallpaper] .cbi-tabmenu {
+:root[data-has-wallpaper]:not([data-reduce-transparency]) .tabs,
+:root[data-has-wallpaper]:not([data-reduce-transparency]) .cbi-tabmenu {
 	background: color-mix(in srgb, var(--ob-fill) 76%, transparent);
 	-webkit-backdrop-filter: blur(22px) saturate(150%);
 	backdrop-filter: blur(22px) saturate(150%);
 }
-:root[data-has-wallpaper] .dropdown-menu {
-	background: color-mix(in srgb, var(--ob-elevated) 86%, transparent);
-	-webkit-backdrop-filter: blur(22px) saturate(150%);
-	backdrop-filter: blur(22px) saturate(150%);
-}
-:root[data-has-wallpaper] .alert-message {
+:root[data-has-wallpaper]:not([data-reduce-transparency]) .alert-message {
 	background: color-mix(in srgb, var(--ob-card) 82%, transparent) !important;
 	-webkit-backdrop-filter: blur(22px) saturate(150%);
 	backdrop-filter: blur(22px) saturate(150%);
@@ -264,158 +260,208 @@ body {
 *::-webkit-scrollbar-track { background: transparent; }
 
 /* ----------------------------------------------------------------------------
-   3. Header — the page's own tone, held down by a single hairline
+   3. Navigation. The sidebar always has its own full width and scroll area.
+   Move its edge and the content inset together, never squeeze the labels.
 ---------------------------------------------------------------------------- */
-header {
+:root {
+	--ob-header-height: calc(62px + env(safe-area-inset-top));
+	--ob-sidebar-width: calc(232px + env(safe-area-inset-left));
+	--ob-sidebar-inset: 0px;
+	--ob-slide: .23s var(--ob-ease);
+}
+body > header {
 	position: sticky;
 	top: 0;
-	z-index: 1000;
+	z-index: 1200;
 	display: flex;
 	align-items: center;
-	gap: 14px;
-	width: 100%;
-	box-sizing: border-box;
-	min-height: 58px;
-	padding: 0 max(20px, env(safe-area-inset-left)) 0 max(20px, env(safe-area-inset-left));
-	margin: 0;
+	gap: 12px;
+	flex: none;
+	height: var(--ob-header-height);
+	margin: 0 0 0 calc(-1 * var(--ob-sidebar-inset));
+	padding: env(safe-area-inset-top) max(20px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
 	background: var(--ob-bar);
 	-webkit-backdrop-filter: saturate(120%) blur(var(--ob-glass-blur));
 	backdrop-filter: saturate(120%) blur(var(--ob-glass-blur));
-	border: none;
 	border-bottom: 1px solid var(--ob-hairline);
 	box-shadow: none;
 }
-
 header .brand {
 	display: inline-flex;
 	align-items: center;
 	gap: 10px;
 	color: var(--ob-text);
-	font-weight: 700;
+	font-weight: 680;
 	font-size: 16px;
-	letter-spacing: .1px;
-	padding: 6px 4px;
-	text-decoration: none;
-	border-radius: var(--ob-radius-sm);
-	transition: opacity .15s ease;
+	margin: 0;
+	padding: 5px 0;
+	min-width: 30px;
+	max-width: 34%;
+	text-shadow: none;
 }
-header .brand:hover { opacity: .7; background: transparent; }
-header .ob-brand-logo {
-	width: 28px;
-	height: 28px;
-	border-radius: var(--ob-radius-sm);
-	box-shadow: none;
-	flex: 0 0 auto;
+header .brand:hover { color: var(--ob-text); background: transparent; opacity: .8; }
+header .brand span, .ob-current {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
-
-/* Navigation: every item is a pill. Hover is a state layer, the current
-   section is a tonal fill — the same tiers the buttons use. */
-header .nav { margin: 0; display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
-.nav > li { list-style: none; }
-.nav a, .nav a.menu {
-	display: inline-flex;
-	align-items: center;
+header .ob-brand-logo { width: 30px; height: 30px; flex: none; }
+.ob-current {
 	color: var(--ob-text-2);
-	font-size: 13.5px;
+	font-size: 14px;
 	font-weight: 500;
-	letter-spacing: .1px;
-	padding: 8px 16px;
-	border-radius: var(--ob-radius-pill);
-	text-decoration: none;
-	line-height: 1;
-	transition: background-color .15s ease, color .15s ease;
-}
-.nav a:hover, .nav a.menu:hover { background: var(--ob-state-hover); color: var(--ob-text); }
-.nav .active > a, .nav .active > a.menu {
-	background: var(--ob-accent-soft);
-	color: var(--ob-on-accent-soft);
-	font-weight: 600;
-}
-.nav a:focus-visible, .nav a.menu:focus-visible {
-	outline: 3px solid var(--ob-accent);
-	outline-offset: -3px;
-}
-/* Dropdown caret — base draws a white triangle nudged down by margin-top:8px,
-   so it is invisible in light mode and not vertically centred. Fix both. */
-.nav a.menu:after {
-	margin-top: 0;
+	border-left: 1px solid var(--ob-hairline-strong);
+	padding-left: 18px;
 	margin-left: 6px;
-	vertical-align: middle;
-	border-top-color: var(--ob-text-3);
-	opacity: 1;
 }
-.nav a.menu:hover:after, .nav .active > a.menu:after { border-top-color: var(--ob-text); }
-
-/* Dropdown menus float, so they are one of the few things that get elevation
-   — and no outline, because the shadow already separates them. */
-.nav li.dropdown { position: relative; }
-.nav .dropdown-menu, .dropdown-menu {
-	position: absolute;
-	top: 100%;                 /* base puts it at top:40px → big gap → hover dropped */
-	z-index: 1200;
-	background: var(--ob-elevated);
+.ob-current:empty { display: none; }
+.ob-icon {
+	width: 20px;
+	height: 20px;
+	flex: none;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+#ob-nav-toggle, #ob-fab, .ob-panel-head .ob-panel-close {
+	width: 42px;
+	height: 42px;
+	flex: none;
+	display: grid;
+	place-items: center;
+	border-radius: var(--ob-radius-field);
+	padding: 0;
+	background: transparent;
+	color: var(--ob-text-2);
 	border: none;
-	border-radius: var(--ob-radius-nested);
-	box-shadow: var(--ob-shadow-2);
-	padding: 8px;
-	margin-top: 6px;
-	min-width: 210px;
-	overflow: visible;
 }
-/* Invisible bridge covering the small gap so the hover never collapses. */
-.nav .dropdown-menu::before {
-	content: "";
-	position: absolute;
-	top: -8px;
-	left: 0;
-	right: 0;
-	height: 10px;
-}
-/* Click / tap also pins it open (touch fallback) — driven by obsidian.js. */
-.nav li.dropdown.ob-open > .dropdown-menu,
-.dropdown.ob-open > .dropdown-menu {
-	display: block;
-	left: 0;                   /* base parks closed menus at left:-9999px */
-	animation: ob-pop .18s var(--ob-spring) both;
-}
-.dropdown-menu li { list-style: none; }
-.dropdown-menu li a, .nav .dropdown-menu li a {
-	display: block;
-	color: var(--ob-text);
-	padding: 9px 14px;
-	border-radius: var(--ob-radius-pill);
-	font-size: 13.5px;
-	font-weight: 450;
-	transition: background-color .15s ease;
-}
-.dropdown-menu li a:hover, .nav .dropdown-menu li a:hover {
-	background: var(--ob-state-hover);
+#ob-fab { background: var(--ob-fill); color: var(--ob-text); }
+#ob-fab svg { width: 22px; height: 22px; }
+#ob-nav-toggle:hover, #ob-fab:hover, .ob-panel-head .ob-panel-close:hover {
+	background: var(--ob-fill-hover);
 	color: var(--ob-text);
 }
-.nav .dropdown-menu .active a {
-	background: var(--ob-accent-soft);
-	color: var(--ob-on-accent-soft);
-	font-weight: 600;
+#ob-nav-toggle:active, #ob-fab:active, .ob-panel-head .ob-panel-close:active {
+	background: var(--ob-state-press);
 }
-.dropdown:hover ul.dropdown-menu { animation: ob-pop .18s var(--ob-spring) both; }
-
-/* Status indicators read as chips on the field tone, not as buttons. */
-#indicators { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+#indicators {
+	display: flex;
+	gap: 8px;
+	min-width: 0;
+	overflow-x: auto;
+	align-items: center;
+	margin: 0 0 0 auto;
+}
 #indicators a, header [data-indicator] {
+	flex: none;
 	color: var(--ob-text-2);
 	font-size: 12.5px;
+	line-height: 1.4;
 	font-weight: 600;
-	padding: 6px 14px;
+	padding: 7px 12px;
+	margin: 0;
 	border-radius: var(--ob-radius-pill);
 	background: var(--ob-fill);
 	border: none;
+	text-shadow: none;
 	text-decoration: none;
-	transition: background-color .15s ease;
+	white-space: nowrap;
+	text-transform: none;
 }
 #indicators a:hover, header [data-indicator][data-clickable]:hover { background: var(--ob-fill-hover); }
-header [data-indicator][data-style="active"] {
+#indicators [data-indicator][data-style="active"] {
 	background: var(--ob-accent-soft);
 	color: var(--ob-on-accent-soft);
+}
+
+#ob-sidebar {
+	background: var(--ob-card);
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 20px 14px calc(24px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+}
+body > #ob-sidebar {
+	position: fixed;
+	top: var(--ob-header-height);
+	bottom: 0;
+	left: 0;
+	width: var(--ob-sidebar-width);
+	z-index: 1150;
+	border-right: 1px solid var(--ob-hairline);
+	transform: translateX(calc(var(--ob-sidebar-inset) - 100%));
+}
+/* The same matchMedia result controls the DOM and this inset, including
+   landscape phones. Never reserve desktop space for a hidden drawer. */
+:root:not([data-sidebar-collapsed]) .ob-desktop-nav { --ob-sidebar-inset: var(--ob-sidebar-width); }
+body.ob-desktop-nav { padding-left: var(--ob-sidebar-inset) !important; }
+.ob-desktop-nav header .brand { min-width: 138px; }
+.ob-nav-motion { transition: padding-left var(--ob-slide); }
+.ob-nav-motion > header { transition: margin-left var(--ob-slide); }
+.ob-nav-motion > #ob-sidebar { transition: transform var(--ob-slide); }
+#topmenu, #topmenu ul {
+	list-style: none;
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	margin: 0;
+	padding: 0;
+}
+#topmenu ul[hidden] { display: none; }
+#topmenu ul {
+	margin: 5px 0 5px 21px;
+	padding-left: 12px;
+	border-left: 1px solid var(--ob-hairline);
+	gap: 3px;
+}
+#topmenu a, #topmenu button {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	width: 100%;
+	gap: 12px;
+	border-radius: var(--ob-radius-field);
+	border: 0;
+	text-decoration: none;
+	text-align: left;
+	color: var(--ob-text-2);
+	background: transparent;
+	font: 560 14px/1.4 var(--ob-font);
+	word-break: normal;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	padding: 10px 12px;
+	min-height: 44px;
+	transition: background-color .15s ease, color .15s ease;
+}
+#topmenu ul a { font-weight: 450; min-height: 38px; padding: 8px 12px; }
+#topmenu button .ob-icon:last-child {
+	width: 16px;
+	height: 16px;
+	margin-left: auto;
+	transition: transform .18s var(--ob-ease);
+}
+#topmenu button[aria-expanded="true"] .ob-icon:last-child { transform: rotate(180deg); }
+#topmenu .active > button, #topmenu button[aria-expanded="true"] { color: var(--ob-text); font-weight: 650; }
+@media (hover: hover) {
+	#topmenu :is(a,button):hover { color: var(--ob-text); background: var(--ob-state-hover); }
+}
+#topmenu :is(a,button):active { background: var(--ob-state-press); }
+#topmenu .active > a, #topmenu .active > button[aria-expanded="false"] {
+	background: var(--ob-accent-soft);
+	color: var(--ob-on-accent-soft);
+	font-weight: 650;
+}
+#topmenu > li[data-section="logout"] {
+	border-top: 1px solid var(--ob-hairline);
+	padding-top: 12px;
+	margin-top: 8px;
+}
+#topmenu :focus-visible, #indicators :focus-visible {
+	outline: 2px solid var(--ob-accent);
+	outline-offset: -2px;
 }
 
 /* ----------------------------------------------------------------------------
@@ -425,14 +471,15 @@ header [data-indicator][data-style="active"] {
    body is a column flex container and auto-sized items with auto side margins
    shrink to their contents, making the Width setting appear to do nothing. */
 #maincontent.container,
-#maincontent,
-.container {
+#maincontent {
+	min-width: 0;
+	overflow-wrap: anywhere;
 	width: min(100%, var(--ob-content-width));
 	max-width: none;
 	margin: 0 auto;
 	background: transparent;
 	box-sizing: border-box;
-	padding: 32px max(24px, env(safe-area-inset-left)) 96px;
+	padding: 28px max(28px, env(safe-area-inset-right)) 32px max(28px, env(safe-area-inset-left));
 }
 #maincontent > #view { width: 100%; max-width: none; padding: 0; }
 
@@ -454,9 +501,8 @@ header [data-indicator][data-style="active"] {
 	padding-right: 0;
 }
 
-/* Spacing between top-level elements (e.g. a lone "保存" button above a card) */
+/* Spacing between top-level elements */
 #maincontent > *, #view > *, .cbi-map > * { margin-top: 0; }
-#maincontent .cbi-button-save, #maincontent .cbi-button-apply,
 .cbi-map > .cbi-button, #view > .cbi-button { margin-bottom: 20px; }
 
 h1, h2, h3, h4, h5, legend, .cbi-map-descr + h1 {
@@ -464,7 +510,7 @@ h1, h2, h3, h4, h5, legend, .cbi-map-descr + h1 {
 	font-weight: 600;
 	letter-spacing: -.2px;
 }
-.cbi-map > h2, #maincontent > .cbi-map > h2, #view > * > h2, .cbi-map-tabbed + h2 {
+#maincontent > h2, .cbi-map > h2, #maincontent > .cbi-map > h2, #view > * > h2, .cbi-map-tabbed + h2 {
 	font-size: 26px;
 	margin: 6px 0 6px;
 }
@@ -472,13 +518,16 @@ h1, h2, h3, h4, h5, legend, .cbi-map-descr + h1 {
 	color: var(--ob-text-2);
 	font-size: 14px;
 	line-height: 1.55;
-	max-width: 62ch;
+	max-width: 70ch;
+	margin-bottom: 18px;
 }
 a { color: var(--ob-accent); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 2px; }
-/* The accent is pure white in dark monochrome, which is louder than body copy
-   — links there take the text colour and lean on the underline instead. */
-:root[data-darkmode="true"] .cbi-section a:not(.btn):not(.cbi-button) { color: var(--ob-text); }
+/* Keep selected tabs and badges on their own foreground/background pair. */
+.cbi-section :is(p, .cbi-value-description) a:not(.btn, .cbi-button) {
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
 
 /* ----------------------------------------------------------------------------
    5. Tab menu → a pill bar on the field tone
@@ -486,7 +535,9 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
 #tabmenu { margin: 16px 0 20px; }
 .tabs, .cbi-tabmenu {
 	display: inline-flex;
-	flex-wrap: wrap;
+	flex-wrap: nowrap;
+	overflow-x: auto;
+	overscroll-behavior-inline: contain;
 	gap: 4px;
 	padding: 4px;
 	margin: 0 0 4px;
@@ -502,7 +553,7 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
 .tabs > li, .cbi-tabmenu > li {
 	list-style: none;
 	display: flex;
-	flex: 0 1 auto;
+	flex: none;
 	max-width: none;
 	height: auto;
 	margin: 0;
@@ -555,7 +606,8 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
 	border: none;
 	border-radius: var(--ob-radius-card);
 	box-shadow: none;
-	padding: 10px 26px 16px;
+	min-width: 0;
+	padding: 20px 24px;
 	margin: 0 0 20px;
 }
 /* Nested fieldsets are flattened: LuCI stacks them three deep on some pages,
@@ -577,7 +629,8 @@ legend, .cbi-section > h3, .cbi-section-node + h3, .cbi-section > legend {
 	font-size: 17px;
 	font-weight: 600;
 	padding: 0;
-	margin: 16px 0 4px;
+	margin: 0 0 12px;
+	line-height: 1.5;
 	color: var(--ob-text);
 }
 
@@ -594,7 +647,47 @@ legend, .cbi-section > h3, .cbi-section-node + h3, .cbi-section > legend {
 	border-bottom: none;
 	text-align: left;
 }
-.cbi-value:first-of-type { border-top: none; }
+.cbi-section .cbi-value:first-of-type { border-top: none; }
+:is(#maincontent, #modal_overlay) :is(.hidden, [hidden]) { display: none !important; }
+fieldset, .cbi-section-node, .cbi-map { min-width: 0; }
+.control-group, .cbi-value-field :is(input, select, textarea), .cbi-dynlist, .cbi-select,
+.cbi-dropdown:not(.btn):not(.cbi-button), .cbi-section-create { min-width: 0; max-width: 100%; }
+.cbi-value-field > :is(.control-group, .cbi-dynlist) { width: min(100%, 560px); }
+.cbi-value-field .control-group, .cbi-dynlist > .add-item { gap: 8px; }
+.control-group > :is(input, select), .cbi-dynlist > .add-item > input { flex: 1 1 auto; min-width: 0; }
+.control-group > .cbi-button, .cbi-dynlist > .add-item > .cbi-button { flex: none; }
+.control-group > :is(input, select) + .cbi-button {
+	margin-left: 0;
+	border-radius: var(--ob-radius-field);
+	padding-inline: 12px;
+}
+.cbi-value-field .cbi-dynlist > .item { padding-right: 42px; }
+.cbi-dynlist > .item::after {
+	background: transparent;
+	color: var(--ob-danger);
+	border: 0;
+	font-size: 18px;
+	width: 40px;
+	justify-content: center;
+}
+.cbi-section-create { flex-wrap: wrap; }
+.cbi-progressbar { min-width: 0; }
+.cbi-select, .cbi-select::before, .cbi-dropdown:not(.btn):not(.cbi-button) {
+	height: auto;
+	min-height: 42px;
+	background: var(--ob-fill);
+	border: 1px solid transparent;
+	border-radius: var(--ob-radius-field);
+}
+.cbi-dropdown:not(.btn):not(.cbi-button) { padding-inline: 10px !important; }
+.cbi-dropdown[open] > ul.dropdown {
+	border: 1px solid var(--ob-hairline);
+	background: var(--ob-elevated);
+	border-radius: var(--ob-radius-field);
+	box-shadow: var(--ob-shadow-2);
+}
+.cbi-section:has(.cbi-dropdown[open]), .cbi-section.cbi-dropdown-open { z-index: 1100; }
+
 
 .cbi-section .cbi-value label.cbi-value-title,
 .cbi-value label.cbi-value-title,
@@ -612,9 +705,8 @@ legend, .cbi-section > h3, .cbi-section-node + h3, .cbi-section > legend {
 	font-size: 14px;
 	line-height: 1.3;
 }
-.cbi-section .cbi-value .cbi-value-field,
-.cbi-value .cbi-value-field,
-.cbi-value-field {
+.cbi-value > .cbi-value-field,
+div.cbi-value-field:not(.td) {
 	display: block;
 	flex: none;
 	width: 100%;
@@ -622,14 +714,8 @@ legend, .cbi-section > h3, .cbi-section-node + h3, .cbi-section > legend {
 	margin: 0;
 }
 /* Text-like inputs fill the column (capped) like a real settings form */
-.cbi-value-field > input[type="text"],
-.cbi-value-field > input[type="password"],
-.cbi-value-field > input[type="search"],
-.cbi-value-field > input[type="number"],
-.cbi-value-field > select,
-.cbi-value-field > textarea,
-.cbi-value-field > .cbi-input-text,
-.cbi-value-field > .cbi-dropdown {
+.cbi-value-field > :is(input[type="text"], input[type="password"], input[type="search"], input[type="number"], select, textarea, .cbi-input-text, .cbi-dropdown),
+.cbi-value > .cbi-value-field > div:not([class]) > :is(.cbi-input-text, select, textarea):only-child {
 	width: 100%;
 	max-width: 560px;
 }
@@ -639,7 +725,7 @@ legend, .cbi-section > h3, .cbi-section-node + h3, .cbi-section > legend {
 	font-size: 12.5px;
 	line-height: 1.55;
 	max-width: 66ch;
-	margin: 8px 0 0;
+	margin: 8px 0 0 1.4em;
 }
 
 /* ----------------------------------------------------------------------------
@@ -665,6 +751,7 @@ input[type="datetime-local"], input[type="time"], select, textarea,
 	outline: none;
 	transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
 }
+select[multiple] { background: var(--ob-fill); height: auto; }
 textarea { line-height: 1.6; padding: 12px 14px; }
 input::placeholder, textarea::placeholder {
 	color: color-mix(in srgb, var(--ob-text-2) 70%, transparent);
@@ -673,7 +760,7 @@ input::placeholder, textarea::placeholder {
 input[type="text"]:focus, input[type="password"]:focus, input[type="search"]:focus,
 input[type="email"]:focus, input[type="url"]:focus, input[type="number"]:focus,
 select:focus, textarea:focus, .cbi-input-text:focus, .cbi-dropdown:focus-within {
-	background: var(--ob-fill);
+	background-color: var(--ob-fill);
 	border-color: var(--ob-accent);
 	box-shadow: 0 0 0 3px var(--ob-state-focus);
 }
@@ -688,6 +775,8 @@ select {
 }
 
 input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; cursor: pointer; }
+input:is([type="checkbox"], [type="radio"])::before { width: 100%; height: 100%; }
+input:is([type="checkbox"], [type="radio"])::after { width: 14px; height: 14px; }
 input[type="range"] { accent-color: var(--ob-accent); }
 
 /* Mono fields (code / textareas of configs) */
@@ -720,7 +809,10 @@ pre, .cbi-section-table code {
 	font-weight: 600;
 	line-height: 20px;
 	letter-spacing: .1px;
-	white-space: nowrap;
+	white-space: normal;
+	word-break: normal;
+	overflow-wrap: anywhere;
+	max-width: 100%;
 	color: var(--ob-text);
 	background: transparent;
 	border: 1px solid var(--ob-hairline-strong);
@@ -750,22 +842,20 @@ input[type="submit"]:focus-visible, input[type="button"]:focus-visible,
 	outline-offset: 2px;
 	box-shadow: none !important;
 }
-.btn:focus, .cbi-button:focus, button:focus,
-.cbi-dropdown:focus, .cbi-dropdown[open] {
-	outline: none;
-	box-shadow: none !important;
-}
 input:focus, textarea:focus, select:focus, .cbi-dynlist > .item:focus, .cbi-input-text:focus {
 	--focus-color-rgb: var(--ob-accent-rgb);
 	outline: none;
 	border-color: var(--ob-accent) !important;
 	box-shadow: 0 0 0 3px var(--ob-state-focus) !important;
 }
-/* Hover must not glow (base applied a blue ring on hover). */
-input:hover, textarea:hover, select:hover, .cbi-dropdown:hover {
-	box-shadow: none !important;
-	border-color: transparent !important;
+.cbi-input-invalid, .cbi-value-error input, input.cbi-input-invalid:focus,
+.cbi-dropdown:not(.btn):not(.cbi-button).cbi-input-invalid,
+input.cbi-input-invalid, select.cbi-input-invalid, textarea.cbi-input-invalid {
+	border-color: var(--ob-danger) !important;
+	color: var(--ob-danger);
 }
+.cbi-section-error { background: color-mix(in srgb, var(--ob-danger) 10%, var(--ob-card)); border-color: var(--ob-danger); }
+.cbi-section-error ul li { color: var(--ob-danger); }
 
 /* Filled — the highest-emphasis action. !important so the accent background
    AND its text colour always win together (the base re-paints some of these
@@ -780,12 +870,12 @@ input:hover, textarea:hover, select:hover, .cbi-dropdown:hover {
 }
 .btn.primary:hover, .cbi-button-action:hover, .cbi-button-apply:hover,
 .cbi-button-positive:hover, .cbi-button-add:hover {
-	background: color-mix(in srgb, var(--ob-on-accent) 10%, var(--ob-accent)) !important;
+	background: var(--ob-accent-press) !important;
 	box-shadow: none !important;
 }
 .btn.primary:active, .cbi-button-action:active, .cbi-button-apply:active,
 .cbi-button-positive:active, .cbi-button-add:active {
-	background: color-mix(in srgb, var(--ob-on-accent) 16%, var(--ob-accent)) !important;
+	background: var(--ob-accent-press) !important;
 }
 
 /* Tonal — "保存" is the action beside 应用, not the one the page exists for.
@@ -823,6 +913,16 @@ input:hover, textarea:hover, select:hover, .cbi-dropdown:hover {
 	color: color-mix(in srgb, var(--ob-text) 38%, transparent) !important;
 	cursor: default;
 }
+
+.cbi-button-remove, .cbi-button-negative, .btn.danger {
+	color: var(--ob-danger);
+	border-color: color-mix(in srgb, var(--ob-danger) 36%, transparent);
+}
+.cbi-button-negative.important, .btn.danger.important {
+	background: var(--ob-danger) !important;
+	color: var(--ob-card) !important;
+}
+.cbi-section-actions .cbi-button-edit { color: var(--ob-on-accent); background: var(--ob-accent); }
 
 /* Compact tier for buttons that live inside a table row, where the full 42px
    pill would set the row height on its own. */
@@ -864,7 +964,7 @@ input:hover, textarea:hover, select:hover, .cbi-dropdown:hover {
 .th, .td, th, td,
 .table .th, .table .td,
 .cbi-section-table .th, .cbi-section-table .td {
-	padding: 15px 18px;
+	padding: 13px 14px;
 	border: none;
 	border-top: none;
 	border-bottom: 1px solid color-mix(in srgb, var(--ob-hairline-strong) 45%, transparent);
@@ -877,7 +977,7 @@ input:hover, textarea:hover, select:hover, .cbi-dropdown:hover {
 /* Base: `.table .tr:first-child .th` re-adds padding-top:9px + bold + top
    alignment to the header band. */
 .table .tr:first-child .th {
-	padding-top: 15px;
+	padding-top: 13px;
 	font-weight: 600;
 	vertical-align: middle;
 }
@@ -937,13 +1037,32 @@ caption { color: var(--ob-text); font-weight: 600; font-size: 17px; text-align: 
 	padding: 18px 22px;
 	font-size: 14px;
 	line-height: 1.55;
+	margin-bottom: 20px;
 }
-.alert-message h4 { color: var(--ob-text); margin-top: 0; font-size: 15px; font-weight: 600; }
+@media (min-width: 761px) {
+	#maincontent > .alert-message:has(> h4 + p + .right:last-child) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		column-gap: 24px;
+		align-items: center;
+	}
+	#maincontent > .alert-message > h4 + p + .right:last-child {
+		grid-column: 2;
+		grid-row: 1 / 3;
+		max-width: 24em;
+	}
+	#maincontent > .alert-message:has(> h4 + p + .right:last-child) > p { margin: 0; }
+}
+.alert-message h4 { color: var(--ob-notice, var(--ob-text)); margin: 0 0 4px; line-height: 1.5; font-size: 15px; font-weight: 650; }
+.alert-message.warning { --ob-notice: var(--ob-warning); }
+.alert-message.danger, .alert-message.error { --ob-notice: var(--ob-danger); }
+.alert-message.success { --ob-notice: var(--ob-success); }
 .alert-message.warning, .alert-message.notice,
 .alert-message.error, .alert-message.danger,
 .alert-message.success {
-	background: var(--ob-card-2) !important;
+	background: color-mix(in srgb, var(--ob-notice, var(--ob-text)) 9%, var(--ob-card)) !important;
 	border: none;
+	box-shadow: inset 3px 0 var(--ob-notice, var(--ob-hairline-strong));
 }
 
 .label, .badge, .ifacebadge {
@@ -964,6 +1083,15 @@ caption { color: var(--ob-text); font-weight: 600; font-size: 17px; text-align: 
 	border: none;
 }
 
+.label.success, .badge.success {
+	color: var(--ob-success);
+	background: color-mix(in srgb, var(--ob-success) 12%, var(--ob-card));
+}
+.label.warning { color: var(--ob-warning); background: color-mix(in srgb, var(--ob-warning) 12%, var(--ob-card)); }
+.ifacebox .ifacebox-head:not([style]):not(.active) { background: var(--ob-fill); color: var(--ob-text); }
+.ifacebadge { flex-wrap: wrap; max-width: 100%; white-space: normal; }
+.ifacebox, .network-status-table .ifacebox-body .ifacebadge { min-width: 0; white-space: normal; }
+
 /* Spinner tint */
 .spinning::before { border-top-color: var(--ob-accent) !important; }
 
@@ -971,7 +1099,9 @@ caption { color: var(--ob-text); font-weight: 600; font-size: 17px; text-align: 
    11. Footer
 ---------------------------------------------------------------------------- */
 footer {
-	margin: 0;
+	margin: auto 0 0;
+	justify-content: center;
+	overflow-wrap: anywhere;
 	padding: 22px 20px calc(28px + env(safe-area-inset-bottom));
 	text-align: center;
 	color: var(--ob-text-3);
@@ -983,137 +1113,107 @@ footer a { color: var(--ob-text-2); }
 footer .ob-footer-mark { font-weight: 600; color: var(--ob-text-3); }
 
 /* ----------------------------------------------------------------------------
-   12. Animations
+   12. Theme settings and mobile navigation
 ---------------------------------------------------------------------------- */
-@keyframes ob-rise {
-	from { opacity: 0; transform: translateY(12px); }
-	to   { opacity: 1; transform: translateY(0); }
-}
-@keyframes ob-pop {
-	from { opacity: 0; transform: translateY(-6px) scale(.98); }
-	to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes ob-fab-in {
-	from { opacity: 0; transform: translateY(16px) scale(.85); }
-	to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes ob-panel-in {
-	from { opacity: 0; transform: translateX(28px) scale(.985); }
-	to   { opacity: 1; transform: translateX(0) scale(1); }
-}
-@keyframes ob-scrim-in { from { opacity: 0; } to { opacity: 1; } }
-
-#maincontent .cbi-section,
-#maincontent > .cbi-map > .cbi-section,
-#maincontent .panel,
-#maincontent .alert-message {
-	animation: ob-rise .28s var(--ob-ease) both;
-}
-#maincontent .cbi-section:nth-of-type(1) { animation-delay: .02s; }
-#maincontent .cbi-section:nth-of-type(2) { animation-delay: .06s; }
-#maincontent .cbi-section:nth-of-type(3) { animation-delay: .1s; }
-#maincontent .cbi-section:nth-of-type(4) { animation-delay: .14s; }
-#maincontent .cbi-section:nth-of-type(n+5) { animation-delay: .16s; }
-
-/* ----------------------------------------------------------------------------
-   13. Control Center — floating button + settings panel
-
-   Both float, so both get elevation; everything inside the panel is back on
-   the ladder (card → nested → field) with no outlines.
----------------------------------------------------------------------------- */
-#ob-fab {
+#ob-panel, #ob-drawer {
+	--ob-enter: 24px;
 	position: fixed;
-	right: max(22px, env(safe-area-inset-right));
-	bottom: max(22px, env(safe-area-inset-bottom));
-	z-index: 4000;
-	width: 56px;
-	height: 56px;
-	display: grid;
-	place-items: center;
-	/* A rounded square, not a circle: the Material FAB shape, and it echoes
-	   the card radius instead of introducing a third geometry. */
-	border-radius: 16px;
-	border: none;
-	background: var(--ob-accent-soft);
-	color: var(--ob-on-accent-soft);
-	box-shadow: var(--ob-shadow-2);
-	cursor: pointer;
-	animation: ob-fab-in .5s var(--ob-spring) both .3s;
-	transition: background-color .15s ease, box-shadow .2s ease, transform .12s ease;
-}
-#ob-fab:hover { background: color-mix(in srgb, var(--ob-text) 8%, var(--ob-accent-soft)); }
-#ob-fab:active { transform: scale(.94); }
-#ob-fab:focus-visible { outline: 3px solid var(--ob-accent); outline-offset: 3px; }
-#ob-fab svg { width: 24px; height: 24px; }
-
-#ob-scrim {
-	position: fixed;
-	inset: 0;
-	z-index: 4001;
-	background: rgba(0, 0, 0, .32);
-	-webkit-backdrop-filter: blur(2px);
-	backdrop-filter: blur(2px);
-	opacity: 0;
-	pointer-events: none;
-	transition: opacity .3s var(--ob-ease);
-}
-#ob-scrim.ob-open { opacity: 1; pointer-events: auto; animation: ob-scrim-in .3s var(--ob-ease); }
-
-#ob-panel {
-	position: fixed;
-	z-index: 4002;
-	top: 0;
-	right: 0;
-	height: 100%;
-	width: min(392px, 92vw);
-	display: flex;
+	inset: 0 0 0 auto;
 	flex-direction: column;
+	height: 100%;
+	height: 100dvh;
+	width: min(400px, 96vw);
+	max-width: 100%;
+	max-height: none;
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+	color: var(--ob-text);
 	background: var(--ob-card);
-	border: none;
-	/* Rounded on the leading edge only — the sheet is attached to the right
-	   edge of the window, so rounding that side would float it into nothing. */
-	border-radius: var(--ob-radius-card) 0 0 var(--ob-radius-card);
+	border: 0;
+	border-radius: var(--ob-radius-nested) 0 0 var(--ob-radius-nested);
 	box-shadow: var(--ob-shadow-2);
-	transform: translateX(102%);
-	transition: transform .42s var(--ob-spring);
-	padding: calc(18px + env(safe-area-inset-top)) 0 0;
 }
-#ob-panel.ob-open { transform: translateX(0); }
-
+#ob-drawer {
+	--ob-enter: -24px;
+	inset: 0 auto 0 0;
+	width: min(336px, 87vw);
+	border-radius: 0 var(--ob-radius-nested) var(--ob-radius-nested) 0;
+}
+#ob-drawer #ob-sidebar { flex: 1; padding-top: 12px; }
+#ob-panel[open], #ob-drawer[open] {
+	display: flex;
+	animation: ob-slide-in .22s var(--ob-ease);
+}
+@keyframes ob-slide-in {
+	from { opacity: 0; transform: translateX(var(--ob-enter)); }
+}
+#ob-panel::backdrop, #ob-drawer::backdrop {
+	background: rgba(6, 12, 18, .42);
+}
+html:has(:is(#ob-panel, #ob-drawer)[open], body.modal-overlay-active, .oc-confirm-overlay, .oc-prompt-overlay) {
+	overflow: hidden;
+}
+/* LuCI reuses one overlay for stacked editors. Keep the document's original
+   height while it is locked so dismissing the last editor restores the row. */
+body.modal-overlay-active { height: auto; }
+#modal_overlay {
+	z-index: 2000;
+	overscroll-behavior: contain;
+	padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+#modal_overlay > .modal {
+	min-width: 0;
+	background: var(--ob-card);
+	border-radius: var(--ob-radius-nested);
+	border: none;
+	box-shadow: var(--ob-shadow-2);
+	overflow-wrap: anywhere;
+}
+#modal_overlay .modal :is(pre, textarea, img, iframe, .cbi-map, .cbi-section) {
+	min-width: 0;
+	max-width: 100%;
+}
+#modal_overlay .modal pre { overflow: auto; }
+#modal_overlay .modal > .button-row { gap: 8px; align-items: center; }
+#modal_overlay .modal > .button-row > button:not(:last-of-type) { margin-right: 0; }
+#modal_overlay .modal > .button-row > button:first-of-type { margin-right: auto; }
+body > .cbi-tooltip {
+	z-index: 2010;
+	width: max-content;
+	max-width: min(34rem, calc(100% - 16px));
+	padding: 6px 10px;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	pointer-events: none;
+	border-radius: 8px;
+	box-shadow: var(--ob-shadow-1);
+}
+body > .cbi-tooltip.error {
+	color: var(--ob-card);
+	background: var(--ob-danger);
+}
 .ob-panel-head {
 	display: flex;
+	flex: none;
 	align-items: center;
 	justify-content: space-between;
-	padding: 0 22px 16px;
-	border-bottom: 1px solid color-mix(in srgb, var(--ob-hairline-strong) 45%, transparent);
+	padding: calc(12px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 12px max(22px, env(safe-area-inset-left));
+	border-bottom: 1px solid var(--ob-hairline);
+	font-size: 18px;
+	font-weight: 650;
 }
-.ob-panel-title { font-size: 20px; font-weight: 600; color: var(--ob-text); letter-spacing: -.2px; }
-.ob-panel-close {
-	box-sizing: border-box;
-	width: 40px; height: 40px;
-	min-width: 0; min-height: 0;
-	padding: 0;
-	display: grid; place-items: center;
-	border-radius: 50%;
-	border: none;
-	background: transparent;
-	color: var(--ob-text-2);
-	cursor: pointer;
-	font-size: 17px;
-	line-height: 1;
-	transition: background-color .15s ease;
-}
-.ob-panel-close:hover { background: var(--ob-state-hover); }
-.ob-panel-close:active { background: var(--ob-state-press); }
-
 .ob-panel-body {
 	flex: 1 1 auto;
 	overflow-y: auto;
-	padding: 18px 22px calc(26px + env(safe-area-inset-bottom));
+	overscroll-behavior: contain;
+	padding: 18px max(20px, env(safe-area-inset-right)) calc(26px + env(safe-area-inset-bottom)) 20px;
 	display: flex;
 	flex-direction: column;
-	gap: 24px;
+	gap: 16px;
 }
+.ob-panel-body > * { flex: none; min-width: 0; }
+
 /* Each settings group is a nested block: one tone step up from the panel,
    which is what tells them apart now that nothing is outlined. */
 .ob-group {
@@ -1136,7 +1236,7 @@ footer .ob-footer-mark { font-weight: 600; color: var(--ob-text-3); }
 .ob-seg {
 	display: grid;
 	grid-auto-flow: column;
-	grid-auto-columns: 1fr;
+	grid-auto-columns: minmax(0, 1fr);
 	gap: 4px;
 	padding: 4px;
 	background: var(--ob-fill);
@@ -1165,9 +1265,9 @@ footer .ob-footer-mark { font-weight: 600; color: var(--ob-text-3); }
 
 /* Accent swatches — flat chips. The colour is the whole point, so nothing is
    layered over it; selection is a ring, the way it is everywhere else. */
-.ob-swatches { display: flex; flex-wrap: wrap; gap: 12px; }
+.ob-swatches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .ob-swatch {
-	width: 36px; height: 36px;
+	width: 100%; aspect-ratio: 1; min-height: 0; padding: 0;
 	border-radius: var(--ob-radius-field);
 	border: none;
 	cursor: pointer;
@@ -1177,8 +1277,8 @@ footer .ob-footer-mark { font-weight: 600; color: var(--ob-text-3); }
 	transition: transform .15s var(--ob-spring), box-shadow .15s ease;
 }
 .ob-swatch:hover { transform: scale(1.06); }
-.ob-swatch[aria-pressed="true"] {
-	box-shadow: 0 0 0 2px var(--ob-card-2), 0 0 0 4px currentColor;
+.ob-swatch[aria-pressed="true"], .ob-swatch.ob-selected {
+	box-shadow: 0 0 0 2px var(--ob-card-2), 0 0 0 4px currentColor !important;
 }
 .ob-swatch[aria-pressed="true"]::after {
 	content: "";
@@ -1195,15 +1295,17 @@ footer .ob-footer-mark { font-weight: 600; color: var(--ob-text-3); }
 	color: #fff;
 	overflow: hidden;
 }
+.ob-swatch-custom:focus-within { outline: 2px solid var(--ob-accent); outline-offset: 3px; }
 .ob-swatch-custom input[type="color"] {
+	width: 100%; height: 100%;
 	position: absolute; inset: 0; opacity: 0; cursor: pointer; border: none; padding: 0;
 	min-height: 0;
 }
 
 /* Wallpaper grid */
-.ob-wp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.ob-wp-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 .ob-wp {
-	aspect-ratio: 1 / 1.5;
+	width: 100%; aspect-ratio: 1.15; min-height: 0; padding: 0;
 	border-radius: var(--ob-radius-field);
 	border: none;
 	cursor: pointer;
@@ -1215,8 +1317,8 @@ footer .ob-footer-mark { font-weight: 600; color: var(--ob-text-3); }
 	background-color: var(--ob-fill);
 	transition: transform .15s var(--ob-spring), box-shadow .15s ease;
 }
-.ob-wp:hover { transform: scale(1.05); }
-.ob-wp[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ob-card-2), 0 0 0 4px var(--ob-accent); }
+.ob-wp:hover { transform: scale(1.05); background-size: cover; }
+.ob-wp[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ob-card-2), 0 0 0 4px var(--ob-accent) !important; }
 .ob-wp[aria-pressed="true"]::after {
 	content: "✓";
 	position: absolute; top: 4px; right: 5px;
@@ -1277,14 +1379,16 @@ footer .ob-footer-mark { font-weight: 600; color: var(--ob-text-3); }
 
 /* Sliders */
 .ob-slider-row { display: flex; align-items: center; gap: 12px; }
-.ob-slider-row label { flex: 0 0 64px; font-size: 13.5px; color: var(--ob-text-2); font-weight: 500; }
+.ob-slider-row label { flex: 0 0 40px; font-size: 13.5px; color: var(--ob-text-2); font-weight: 500; }
 .ob-range {
+	min-width: 0;
+	width: 0;
 	flex: 1 1 auto;
 	-webkit-appearance: none;
 	appearance: none;
-	height: 4px;
+	height: 30px;
 	border-radius: var(--ob-radius-pill);
-	background: var(--ob-accent-soft);
+	background: linear-gradient(var(--ob-accent-soft), var(--ob-accent-soft)) center / 100% 5px no-repeat;
 	outline: none;
 	min-height: 0;
 	padding: 0;
@@ -1314,9 +1418,10 @@ footer .ob-footer-mark { font-weight: 600; color: var(--ob-text-3); }
 }
 .ob-switch-row span { font-size: 13.5px; color: var(--ob-text); font-weight: 500; }
 .ob-switch { position: relative; width: 52px; height: 32px; flex: 0 0 auto; }
-.ob-switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.ob-switch input[type="checkbox"] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .ob-switch .ob-switch-track {
 	position: absolute; inset: 0;
+	pointer-events: none;
 	background: var(--ob-fill-hover);
 	border: 2px solid var(--ob-hairline-strong);
 	border-radius: var(--ob-radius-pill);
@@ -1324,7 +1429,7 @@ footer .ob-footer-mark { font-weight: 600; color: var(--ob-text-3); }
 }
 .ob-switch .ob-switch-track::before {
 	content: "";
-	position: absolute; top: 7px; left: 7px;
+	position: absolute; top: 6px; left: 6px;
 	width: 16px; height: 16px;
 	border-radius: 50%;
 	background: var(--ob-text-3);          /* unchecked knob = muted */
@@ -1350,6 +1455,7 @@ footer .ob-footer-mark { font-weight: 600; color: var(--ob-text-3); }
 .ob-panel-foot { display: flex; gap: 10px; padding-top: 4px; }
 .ob-panel-foot .ob-btn { flex: 1 1 auto; }
 
+.ob-hint:empty { display: none; }
 .ob-hint { font-size: 12px; color: var(--ob-text-3); line-height: 1.5; }
 
 .ob-about-ver {
@@ -1382,57 +1488,25 @@ footer .ob-footer-mark { font-weight: 600; color: var(--ob-text-3); }
 :root[data-darkmode="true"] .ob-about-link { color: var(--ob-text); }
 
 /* ----------------------------------------------------------------------------
-   14. Login page polish
+   13. Login page polish
 ---------------------------------------------------------------------------- */
-.cbi-map.login, form > .cbi-map:only-child, .node-main-login .cbi-section {
+.cbi-map.login, .node-main-login .cbi-section {
 	max-width: 420px;
 	margin: 8vh auto 0;
 }
 .node-main-login .cbi-section { padding: 26px 28px 22px; }
+#maincontent form:has(input[name="luci_username"]) {
+	width: min(100%, 440px);
+	margin: 6vh auto;
+}
 
 /* ----------------------------------------------------------------------------
-   15. Accessibility — reduce transparency / reduce motion
+   14. Accessibility — reduce transparency / reduce motion
 ---------------------------------------------------------------------------- */
-:root[data-reduce-transparency] {
-	--ob-card: var(--background-color-high, #fff);
-	--ob-card-2: #eef2f4;
-	--ob-card-strong: var(--background-color-high, #fff);
-	--ob-bar: var(--background-color-high, #fff);
-	--ob-elevated: var(--background-color-high, #fff);
-}
-:root[data-reduce-transparency][data-darkmode="true"] {
-	--ob-card: #171f21;
-	--ob-card-2: #1d2629;
-	--ob-card-strong: #263236;
-	--ob-bar: #0d1416;
-	--ob-elevated: #222c30;
-}
-:root[data-reduce-transparency] header,
-:root[data-reduce-transparency] .cbi-section,
-:root[data-reduce-transparency] .dropdown-menu,
-:root[data-reduce-transparency] .tabs,
-:root[data-reduce-transparency] #ob-panel,
-:root[data-reduce-transparency] #ob-fab,
-:root[data-reduce-transparency] .alert-message {
-	-webkit-backdrop-filter: none !important;
-	backdrop-filter: none !important;
-}
-/* With BOTH a wallpaper and reduce-transparency, the wallpaper-glass rules use
-   color-mix(..., transparent) which stays translucent regardless of the token —
-   so force the surfaces fully solid again. */
-:root[data-reduce-transparency][data-has-wallpaper] .cbi-section,
-:root[data-reduce-transparency][data-has-wallpaper] .panel {
-	background: var(--ob-card) !important;
-}
-:root[data-reduce-transparency][data-has-wallpaper] .alert-message {
-	background: var(--ob-card-2) !important;
-}
-:root[data-reduce-transparency][data-has-wallpaper] .tabs,
-:root[data-reduce-transparency][data-has-wallpaper] .cbi-tabmenu {
-	background: var(--ob-fill) !important;
-}
-:root[data-reduce-transparency][data-has-wallpaper] .dropdown-menu {
-	background: var(--ob-elevated) !important;
+:root[data-reduce-transparency] header {
+	background: var(--ob-card);
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1449,26 +1523,4 @@ footer .ob-footer-mark { font-weight: 600; color: var(--ob-text-3); }
 	animation-duration: .001ms !important;
 	animation-delay: 0ms !important;
 	transition-duration: .001ms !important;
-}
-
-/* ----------------------------------------------------------------------------
-   16. Responsive — the ladder holds, the radii step down with the viewport
----------------------------------------------------------------------------- */
-@media (max-width: 920px) {
-	.cbi-value-title { flex-basis: 100%; max-width: none; }
-	.cbi-value-field { flex-basis: 100%; }
-}
-@media (max-width: 680px) {
-	:root {
-		--ob-radius-card: 22px;
-		--ob-radius-nested: 16px;
-	}
-	header { gap: 8px; padding: 0 12px; min-height: 56px; }
-	header .brand span { display: none; }
-	#maincontent.container, .container { padding: 18px 14px 96px; }
-	.cbi-section, .cbi-map > .cbi-section { padding: 8px 18px 12px; }
-	.nav a, .nav a.menu { padding: 8px 12px; font-size: 13px; }
-	.th, .td, th, td { padding: 13px 12px; }
-	.ob-wp-grid { grid-template-columns: repeat(3, 1fr); }
-	#ob-panel { border-radius: var(--ob-radius-card) 0 0 var(--ob-radius-card); }
 }

@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>Obsidian 插件布局与导航压力检查</title>
+<style>
+	body { font: 15px/1.5 system-ui; }
+	iframe { border: 0; }
+	pre { white-space: pre-wrap; }
+</style>
+<h1>插件布局与导航压力检查</h1>
+<pre role="status">检查中…</pre>
+<iframe title="LuCI 布局样例" width="1024" height="720"></iframe>
+
+<!-- Minimal structural fixtures, no third-party code or router access. -->
+<template id="tables">
+	<div class="cbi-section">
+		<table class="table cbi-section-table" id="subscription">
+			<thead>
+				<tr class="tr cbi-section-table-titles named" data-title="Name">
+					<th class="th" data-sortable-row>Used</th><th class="th">URL</th><th class="th">Actions</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr class="tr cbi-section-table-row" data-title="main">
+					<td class="td cbi-value-field" data-title="Used">12.32 GiB</td>
+					<td class="td cbi-value-field" data-title="URL"><div><input type="text" value="https://example.invalid/profile"></div></td>
+					<td class="td cbi-section-actions" style="width:40px;min-width:40px">
+						<div><button class="cbi-button">Update</button><button class="cbi-button">Edit</button><button class="cbi-button">Delete</button></div>
+					</td>
+				</tr>
+			</tbody>
+		</table>
+		<table class="table" id="named">
+			<thead><tr class="tr cbi-section-table-titles named"><th class="th">Name</th><th class="th">Address</th></tr></thead>
+			<tbody><tr class="tr cbi-section-table-row" data-title="main">
+				<td class="td cbi-value-field cbi-section-table-titles">main</td>
+				<td class="td cbi-value-field" data-title="Address">2001:db8:1234:5678:1234:2345:4567:89ab</td>
+			</tr></tbody>
+		</table>
+		<table class="table" id="filtered">
+			<thead>
+				<tr class="tr cbi-section-table-titles"><th class="th">Name</th></tr>
+				<tr class="tr cbi-section-table-filter"><th class="th"><input type="text" placeholder="Filter"></th></tr>
+			</thead>
+			<tbody><tr class="tr"><td class="td" data-title="Name">example</td></tr></tbody>
+		</table>
+	</div>
+	<fieldset class="cbi-section fb-container">
+		<input type="file" multiple style="visibility:hidden;position:absolute;left:0;top:0">
+		<div id="list-content"><table class="cbi-section-table"><tbody>
+			<tr class="cbi-section-table-row" data-filename="demo">
+				<td class="cbi-value-field file-icon">reallylongconfigurationfilenamewithoutspaces.yaml</td>
+				<td class="cbi-value-field cbi-value-date">12 May 14:22</td>
+				<td class="cbi-section-table-cell"><button class="cbi-button">Rename</button>
+					<button class="cbi-button">Download</button><button class="cbi-button">Remove</button></td>
+			</tr>
+		</tbody></table></div>
+	</fieldset>
+	<div id="cbi-passwall-nodes"><div class="cbi-section"><table class="table"><tbody>
+		<tr class="tr cbi-section-table-row" style="display:flex;flex-wrap:wrap">
+			<td class="td cbi-value-field pw-checkbox" style="flex-basis:40px"><input type="checkbox"></td>
+			<td class="td cbi-value-field pw-remark">Long-node-name</td>
+			<td class="td cbi-section-actions pw-actions" style="flex:1 1 350px">
+				<div class="node-wrapper"><input type="button" class="cbi-button" value="To Top">
+					<input type="button" class="cbi-button" value="Use"><input type="button" class="cbi-button" value="Copy">
+					<input type="button" class="cbi-button" value="Edit"><input type="button" class="cbi-button" value="Delete">
+				</div>
+			</td>
+		</tr>
+	</tbody></table></div></div>
+	<div id="modal-mask" style="position:fixed;inset:0;display:none"></div>
+	<div id="add_link_div" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:90%;display:none">
+		<h3>Add nodes</h3><textarea style="height:470px;max-width:100%"></textarea><button>Close</button>
+	</div>
+</template>
+<template id="dialogs">
+	<div id="modal_overlay" tabindex="-1">
+		<div class="modal cbi-modal" role="dialog" style="min-width:700px;width:840px">
+			<h4>Long configuration dialog</h4>
+			<div class="cbi-map hidden">Previous editor</div>
+			<div class="cbi-map"><div class="cbi-section">
+				<div class="cbi-value"><div class="cbi-value-field"><div><input class="cbi-input-text" type="text"></div></div></div>
+				<div class="cbi-dropdown" open><ul class="dropdown" style="left:-45px;right:-45px;top:42px"><li selected>long option name</li></ul></div>
+				<pre style="height:550px">Details</pre>
+			</div></div>
+			<div class="button-row"><button class="btn">Dismiss</button><button class="btn">Save changes and return</button></div>
+		</div>
+	</div>
+	<div class="oc oc-confirm-overlay" style="display:none;position:fixed;inset:0;align-items:center;justify-content:center;z-index:10001">
+		<div class="oc-confirm" style="display:flex;flex-direction:column;width:min(92vw,380px)">
+			<strong>Confirmation</strong><div class="oc-confirm-body"></div><div class="oc-confirm-actions"><button>Cancel</button></div>
+		</div>
+	</div>
+</template>
+<script>
+'use strict';
+const frame = document.querySelector('iframe');
+const report = document.querySelector('pre');
+const failures = [];
+const find = selector => frame.contentDocument.querySelector(selector);
+const all = selector => Array.from(frame.contentDocument.querySelectorAll(selector));
+const box = node => node.getBoundingClientRect();
+const fits = node => node.scrollWidth <= node.clientWidth + 1;
+const paint = () => new Promise(resolve => requestAnimationFrame(resolve));
+const storageKey = 'obsidian.sidebarCollapsed';
+const initial = localStorage.getItem(storageKey);
+let checks = 0;
+function check(pass, reason) {
+	checks++;
+	if (!pass) failures.push(frame.width + '×' + frame.height + ' ' + reason);
+}
+async function resize(width, height) {
+	frame.width = width;
+	frame.height = height;
+	await paint();
+	await paint();
+}
+function testDialogs() {
+	const overlay = find('#modal_overlay');
+	const modal = find('.modal');
+	find('body').classList.add('modal-overlay-active');
+	overlay.scrollTop = 0;
+	check(fits(overlay) && fits(modal), 'LuCI 弹窗横向溢出');
+	check(!find('.modal .hidden').offsetHeight, '隐藏编辑器仍占空间');
+	if (+frame.width <= 920) check(box(find('.dropdown')).left >= box(modal).left, '下拉框超出左边界');
+	overlay.scrollTop = overlay.scrollHeight;
+	check(box(find('.button-row')).bottom <= +frame.height, '操作按钮无法滚动到');
+	find('body').classList.remove('modal-overlay-active');
+
+	const mask = find('#modal-mask'), add = find('#add_link_div');
+	add.style.display = mask.style.display = 'block';
+	check(box(add).top >= 0 && box(add).bottom <= +frame.height && fits(add), 'PassWall 弹窗超出边界');
+	check(+getComputedStyle(mask).zIndex > +getComputedStyle(find('header')).zIndex, '遮罩低于顶栏');
+	add.scrollTop = add.scrollHeight;
+	check(box(find('#add_link_div button')).bottom <= +frame.height, '关闭按钮无法滚动到');
+	add.style.display = mask.style.display = 'none';
+
+	const confirm = find('.oc-confirm-overlay');
+	confirm.style.display = 'flex';
+	check(box(find('.oc-confirm')).top >= 0 && box(find('.oc-confirm-actions')).bottom <= +frame.height, 'OpenClash 确认按钮越界');
+	confirm.style.display = 'none';
+}
+async function run() {
+	await new Promise(resolve => { frame.onload = resolve; frame.src = 'luci.html'; });
+	await frame.contentWindow.menuReady;
+	const body = find('body'), nav = find('#ob-sidebar'), toggle = find('#ob-nav-toggle'), drawer = find('#ob-drawer');
+	body.dataset.page = 'admin-services-passwall-node_list';
+	find('#view').replaceChildren(document.querySelector('#tables').content.cloneNode(true));
+	body.append(document.querySelector('#dialogs').content.cloneNode(true));
+	find('.oc-confirm-body').textContent = 'Long configuration name '.repeat(80);
+	// LuCI temporarily disables the trigger and reuses a single modal element.
+	const trigger = find('#subscription button');
+	const overlay = find('#modal_overlay');
+	trigger.focus();
+	trigger.disabled = true;
+	body.classList.add('modal-overlay-active');
+	overlay.focus();
+	trigger.disabled = false;
+	const first = find('.modal input'), last = find('.button-row button:last-child');
+	for (const [from, to, shiftKey] of [[last, first, false], [first, last, true]]) {
+		from.focus();
+		from.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }));
+		check(frame.contentDocument.activeElement === to, '弹窗键盘焦点逸出');
+	}
+	body.classList.remove('modal-overlay-active');
+	await paint();
+	await paint();
+	check(frame.contentDocument.activeElement === trigger, '关闭后焦点未回到打开按钮');
+	const sizes = [[320,568],[360,740],[375,812],[414,896],[540,720],[680,320],[681,500],[740,360],[844,390],[920,600],[921,640],[1024,720],[1366,780]];
+	for (const [width, height] of sizes) {
+		await resize(width, height);
+		check(fits(find('html')) && all('.cbi-section').every(fits), '表格撑宽页面');
+		check(find('#subscription th').offsetHeight && find('#filtered th').offsetHeight, '排序或筛选表头被隐藏');
+		check(find('#subscription input').offsetWidth >= 128, '编辑框过窄');
+		check(all('#subscription button,.pw-actions input').every(b => fits(b) && b.offsetHeight < 60), '按钮挤压');
+		check(find('#named td').offsetHeight && getComputedStyle(find('#named tbody tr'), '::before').content === 'none', '名称列重复或缺失');
+		const table = find('#subscription');
+		table.scrollLeft = table.scrollWidth;
+		const left = table.scrollLeft;
+		for (let i = 0; i < 4; i++) testDialogs();
+		check(table.scrollLeft === left, '关闭弹窗后表格滚动位置丢失');
+	}
+	report.textContent = '正在检查快速伸缩及横竖屏切换…';
+	await resize(970, 720);
+	if (nav.inert) toggle.click();
+	const content = find('#maincontent');
+	for (let i = 0; i < 60; i++) {
+		toggle.click();
+		for (let j = 0; j < 1 + i % 4; j++) {
+			await paint();
+			check(box(content).left >= box(nav).right - 1, '侧栏动画遮住正文');
+			check(Math.abs(box(find('header')).left) < 1 && nav.clientWidth >= 220, '顶栏或侧栏抖动');
+		}
+	}
+	await Promise.all(nav.getAnimations().map(animation => animation.finished));
+	check(!nav.inert && Math.abs(box(nav).left) < 1, '反复伸缩后左栏未展开');
+	for (let i = 0; i < 12; i++) {
+		await resize(390, 760);
+		for (let j = 0; j < 4; j++) {
+			toggle.click();
+			check(drawer.open && drawer.contains(nav) && !nav.inert, '抽屉无法打开');
+			find('[data-section="services"] button').click();
+			find('[data-section="network"] button').click();
+			check(all('#topmenu ul:not([hidden])').length === 1, '分组重叠');
+			find('#ob-drawer .ob-panel-close').click();
+			check(!drawer.open, '抽屉无法关闭');
+		}
+		toggle.click();
+		await resize(1024, 720);
+		check(!drawer.open && nav.parentElement === body && box(nav).width > 0 && !nav.inert, '切回桌面后左栏消失');
+		check(toggle.getAttribute('aria-expanded') === 'true' && all('#ob-nav-toggle').length === 1, '开关状态错误');
+	}
+	report.textContent = sizes.length + ' 种尺寸 · ' + checks + ' 项检查\n' +
+		(failures.length ? '失败 ' + failures.length + '\n' + failures.slice(0,15).join('\n') : '全部通过');
+}
+run().catch(error => { report.textContent = error.stack; }).finally(() => {
+	if (initial === null) localStorage.removeItem(storageKey);
+	else localStorage.setItem(storageKey, initial);
+});
+</script>
+</html>
