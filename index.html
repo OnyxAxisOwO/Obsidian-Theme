@@ -5,21 +5,26 @@
 <title>OpenWrt · Obsidian 主题在线预览</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Obsidian — 一款简洁现代的 OpenWrt / LuCI 主题。这是一个完全可交互的在线预览：切换深浅色、Material You 主题色、更换壁纸，并浏览真实的路由器后台页面。">
-<meta name="theme-color" content="#f4f7f8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0d1416" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f8f8f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)">
 <!-- Apply stored colours and layout before the first paint. -->
-<script src="htdocs/luci-static/obsidian/obsidian.js?v=1.2.1"></script>
+<script src="htdocs/luci-static/obsidian/obsidian.js?v=1.3.0"></script>
 <link rel="stylesheet" href="htdocs/luci-static/obsidian/cascade.css">
-<link rel="stylesheet" href="htdocs/luci-static/obsidian/obsidian.css?v=1.2.1">
-<link rel="stylesheet" href="htdocs/luci-static/obsidian/mobile.css?v=1.2.1">
-<link rel="icon" href="htdocs/luci-static/obsidian/logo.svg">
+<link rel="stylesheet" href="htdocs/luci-static/obsidian/obsidian.css?v=1.3.0">
+<link rel="stylesheet" href="htdocs/luci-static/obsidian/mobile.css?v=1.3.0">
+<link rel="icon" href="htdocs/luci-static/obsidian/logo.svg?v=1.3.0">
 <style>
 /* ---- preview-only extras (use the theme's own tokens so they re-skin too) ---- */
-.demo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.demo-tile { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: none; border-radius: var(--ob-radius-nested); background: var(--ob-card-2); min-width: 0; font-variant-numeric: tabular-nums; }
+.demo-grid { margin-bottom: 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.demo-tile { display: flex; align-items: center; gap: 14px; padding: 20px; border: none; border-radius: var(--ob-radius-nested); background: var(--ob-card); min-width: 0; font-variant-numeric: tabular-nums; }
 .demo-tile .t-label { font-size: 12px; color: var(--ob-text-3); margin-bottom: 3px; }
-.demo-tile .t-value { font-size: 22px; font-weight: 680; letter-spacing: -.4px; color: var(--ob-text); line-height: 1.1; }
+.demo-tile .t-value { font-size: clamp(22px, 2.2vw, 34px); font-weight: 600; letter-spacing: -.045em; margin: 10px 0 8px; color: var(--ob-text); line-height: 1.1; }
 .demo-tile .t-sub { font-size: 11.5px; color: var(--ob-text-3); margin-top: 3px; }
+.demo-tile:first-child { background: var(--ob-accent); }
+.demo-tile:first-child :is(.t-label,.t-value,.t-sub) { color: var(--ob-on-accent); }
+.demo-tile:first-child :is(.t-label,.t-sub) { opacity: .78; }
+.demo-warning { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: space-between; }
+.demo-warning strong, .demo-warning a { color: var(--ob-warning); font-size: 13px; }
 .demo-gauge { width: 56px; height: 56px; flex: 0 0 auto; }
 .demo-gauge circle { fill: none; stroke-width: 5.5; }
 .demo-gauge .g-track { stroke: var(--ob-hairline-strong); opacity: .55; }
@@ -34,14 +39,13 @@
 .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ob-text-3); margin-right: 7px; vertical-align: middle; }
 .dot.up { background: #34c759; } .dot.down { background: var(--ob-text-3); }
 .demo-hero { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-.demo-hero .hero-logo { width: 44px; height: 44px; border-radius: var(--ob-radius-field); }
 /* align-items:center keeps buttons at their natural height — without it a flex
    row taller than the buttons (e.g. the overview hero) stretches them unevenly. */
 .demo-row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
 .muted { color: var(--ob-text-3); }
 .demo-banner {
 	display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-	margin: 16px auto 0; width: min(calc(100% - 56px), calc(var(--ob-content-width) - 56px));
+	margin: 0 auto 14px; width: min(100%, var(--ob-content-width));
 	padding: 9px 16px; border-radius: var(--ob-radius-field);
 	background: var(--ob-card-2);
 	border: none; font-size: 12.5px; color: var(--ob-text-2);
@@ -76,13 +80,12 @@
 	.demo-banner { width: calc(100% - 24px); gap: 4px; padding: 8px 12px; }
 	.demo-banner .bx { gap: 12px; }
 	.demo-tile { padding: 12px; gap: 8px; }
-	.demo-tile .t-value { font-size: 18px; }
+	.demo-tile .t-value { font-size: clamp(18px, 4.6vw, 24px); }
 	.demo-gauge { width: 42px; height: 42px; }
 	.demo-log { max-height: 240px; }
 	.demo-row-actions { gap: 6px; }
 	.demo-hero { gap: 10px; }
-	.demo-hero .demo-row-actions { flex-basis: 100%; }
-	.demo-hero .demo-row-actions button, .td .demo-row-actions button { flex: 1; }
+	.td .demo-row-actions button { flex: 1; }
 	.toast { bottom: calc(12px + env(safe-area-inset-bottom)); width: max-content; }
 }
 @media (max-width: 400px) {
@@ -90,7 +93,6 @@
 	.demo-tile .t-value { font-size: 16px; }
 	.demo-gauge { width: 33px; height: 33px; }
 	.demo-grid { gap: 8px; }
-	.demo-hero .hero-logo { width: 36px; height: 36px; }
 	.demo-banner .bx { gap: 6px; }
 	.demo-banner { font-size: 12px; padding-inline: 8px; }
 	.demo-tile > div { min-width: 0; }
@@ -109,7 +111,7 @@
 
 <header>
 	<a class="brand" href="#/overview" data-route="overview">
-		<img class="ob-brand-logo" src="htdocs/luci-static/obsidian/logo.svg" alt="">
+		<img class="ob-brand-logo" src="htdocs/luci-static/obsidian/logo.svg?v=1.3.0" alt="">
 		<span>OpenWrt</span>
 	</a>
 	<div id="indicators" class="pull-right">
@@ -146,6 +148,10 @@
 	</ul>
 </nav>
 
+<div id="maincontent" class="container">
+<div id="view" class="ob-preview"><!-- rendered by the demo router --></div>
+
+<footer style="flex-direction:column;align-items:center">
 <div class="demo-banner">
 	<span><span class="dot up"></span> <b>Obsidian</b> 主题预览</span>
 	<span class="bx">
@@ -154,11 +160,10 @@
 	</span>
 </div>
 
-<div id="maincontent" class="container"><!-- rendered by the demo router --></div>
 
-<footer>
 	<span>Powered by <a href="#/overview" data-route="overview">LuCI</a> / OpenWrt 24.10.0 <span class="ob-footer-mark">· Obsidian</span></span>
 </footer>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -169,7 +174,8 @@
    ===================================================================== */
 (function () {
 	"use strict";
-	var mc = document.getElementById("maincontent");
+	var panel = document.getElementById("maincontent");
+	var mc = document.getElementById("view");
 	var toastEl = document.getElementById("toast");
 	var toastTimer = null;
 	var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -234,7 +240,7 @@
 	];
 	var PACKAGES = [
 		["luci-base", "24.10.0", "LuCI 核心库"],
-		["luci-theme-obsidian", "1.2.1-1", "Obsidian 主题"],
+		["luci-theme-obsidian", "1.3.0-1", "Obsidian 主题"],
 		["luci-app-firewall", "24.10.0", "防火墙配置界面"],
 		["dnsmasq-full", "2.90-3", "DNS / DHCP 服务"],
 		["wpad-openssl", "2024-03", "无线认证守护进程"],
@@ -264,36 +270,21 @@
 				'</td><td class="td"><code>' + l[2] + '</code></td><td class="td">' + l[3] + '</td></tr>';
 		}).join("");
 		return '' +
-		'<div class="alert-message warning">' +
-			'<h4>未设置密码</h4>' +
-			'<p>本路由器尚未设置管理密码。请尽快设置以保护 Web 管理界面。</p>' +
-			'<div class="right"><a class="btn" href="#/admin" data-route="admin">前往设置密码…</a></div>' +
-		'</div>' +
-
-		'<h2>状态 · 概览</h2>' +
-		'<p class="cbi-map-descr">查看设备运行状况、网络连接与 DHCP 租约。</p>' +
-
-		'<div class="cbi-section">' +
-			'<div class="demo-hero">' +
-				'<img class="hero-logo" src="htdocs/luci-static/obsidian/logo.svg" alt="">' +
-				'<div class="grow"><div style="font-size:17px;font-weight:680">OpenWrt 24.10.0</div>' +
-				'<div class="muted" style="font-size:12.5px">Generic x86/64 · 内核 6.6.52</div></div><span class="label success">在线</span>' +
-				'<div class="demo-row-actions"><button class="cbi-button cbi-button-apply" data-toast="正在重启路由器…">重启</button>' +
-				'<button class="cbi-button" data-toast="已请求备份配置">备份配置</button></div>' +
-			'</div>' +
-		'</div>' +
-
-		'<div class="cbi-section"><legend>系统</legend>' +
-			'<div class="demo-grid">' +
-				'<div class="demo-tile"><div><div class="t-label">运行时间</div><div class="t-value">3天 04:18</div><div class="t-sub">自上次重启</div></div></div>' +
+		'<div class="ob-overview">' +
+			'<small>系统概览</small>' +
+			'<h2>OpenWrt <span class="label success">在线</span></h2>' +
+			'<p>24.10.0 · Generic x86/64 · 内核 6.6.52</p>' +
+			'<div class="ob-art" aria-hidden="true"><div class="ob-rack"><i></i><i></i><i></i></div></div></div>' +
+		'<div class="demo-warning alert-message warning"><strong>未设置管理密码</strong>' +
+			'<a href="#/admin" data-route="admin">设置密码 ↗</a></div>' +
+		'<div class="demo-grid">' +
+				'<div class="demo-tile"><div><div class="t-label">运行时间</div><div class="t-value">3 天 04:18</div><div class="t-sub">自上次重启</div></div></div>' +
 				'<div class="demo-tile"><div><div class="t-label">平均负载</div><div class="t-value">0.12</div><div class="t-sub">0.08 · 0.03</div></div></div>' +
 				'<div class="demo-tile">' + gauge(31) + '<div><div class="t-label">内存</div><div class="t-value">312 MB</div><div class="t-sub">共 1024 MB</div></div></div>' +
 				'<div class="demo-tile">' + gauge(45) + '<div><div class="t-label">存储</div><div class="t-value">1.8 GB</div><div class="t-sub">共 4.0 GB</div></div></div>' +
 				'<div class="demo-tile"><div><div class="t-label">已连接设备</div><div class="t-value">7</div><div class="t-sub">5 无线 · 2 有线</div></div></div>' +
-				'<div class="demo-tile"><div><div class="t-label">实时速率</div><div class="t-value">38.6<span style="font-size:13px;font-weight:500"> Mbps</span></div><div class="t-sub">↓ 下行 · WAN</div></div></div>' +
-			'</div>' +
+				'<div class="demo-tile"><div><div class="t-label">实时速率</div><div class="t-value">38.6<span style="font-size:13px;font-weight:500;letter-spacing:0"> Mbps</span></div><div class="t-sub">↓ 下行 · WAN</div></div></div>' +
 		'</div>' +
-
 		'<div class="cbi-section"><legend>网络</legend>' +
 			'<table class="table">' +
 				'<tr class="tr table-titles"><th class="th">接口</th><th class="th">协议</th><th class="th">地址</th><th class="th">状态</th></tr>' +
@@ -313,7 +304,9 @@
 		'<div class="cbi-section"><legend>DHCP 租约</legend>' +
 			'<table class="table"><tr class="tr table-titles"><th class="th">主机名</th><th class="th">IPv4</th><th class="th">MAC 地址</th><th class="th">剩余租期</th></tr>' +
 			leaseRows + '</table>' +
-		'</div>';
+		'</div>' +
+		'<div class="demo-row-actions"><button class="cbi-button" data-toast="已请求备份配置">备份配置</button>' +
+			'<button class="cbi-button cbi-button-negative" data-toast="正在重启路由器…">重启</button></div>';
 	}};
 
 	P.interfaces = { title: "网络 · 接口", render: function () {
@@ -530,14 +523,12 @@
 	}};
 
 	P.login = { title: "登录", render: function () {
-		return '<form onsubmit="return false"><div class="cbi-map login"><div class="cbi-section">' +
-			'<div style="text-align:center;margin-bottom:6px"><img src="htdocs/luci-static/obsidian/logo.svg" style="width:48px;height:48px;border-radius:12px"></div>' +
-			'<legend style="text-align:center">登录 OpenWrt</legend>' +
-			'<p class="cbi-section-descr" style="text-align:center">请输入用户名与密码。</p>' +
-			row("用户名", txt("root")) +
-			row("密码", '<input type="password" class="cbi-input-text" placeholder="密码" value="demo">', null, true) +
-			'<div class="cbi-page-actions"><button class="cbi-button cbi-button-apply grow" data-act="dologin">登录</button></div>' +
-		'</div></div></form>';
+		return '<form onsubmit="return false"><div class="cbi-map">' +
+			'<h2>登录 OpenWrt</h2><p class="cbi-map-descr">请输入用户名与密码。</p>' +
+			'<div class="cbi-section">' +
+			row("用户名", '<input type="text" name="luci_username" value="root">') +
+			row("密码", '<input type="password" name="luci_password" placeholder="密码" value="demo">', null, true) +
+		'</div></div><div class="cbi-page-actions"><button class="cbi-button cbi-button-apply" data-act="dologin">登录</button></div></form>';
 	}};
 
 	/* ---- routing ---- */
@@ -583,7 +574,8 @@
 		});
 		setActiveNav(page);
 		document.title = r.title + " · OpenWrt | Obsidian";
-		try { window.scrollTo({ top: 0, behavior: "auto" }); } catch (e) { window.scrollTo(0, 0); }
+		panel.scrollTop = 0;
+		window.scrollTo(0, 0);
 		if (push !== false && curHash() !== page) history.pushState(null, "", "#/" + page);
 	}
 	function curHash() { return ((location.hash || "").replace(/^#\/?/, "")) || "overview"; }

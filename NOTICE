@@ -18,8 +18,9 @@ functional base layer of this theme:
   Copyright 2008-2022 Jo-Philipp Wich <jo@mein.io>
 
 The Obsidian appearance layer (obsidian.css), the Control Center
-(except the icons in obsidian.js), the brand mark (logo.svg) and the preview page are original
-work added by this repository, also licensed under the Apache License 2.0.
+(except the icons in obsidian.js), and the preview page are licensed under the
+Apache License 2.0. The OA mark (logo.svg) and overview rack motif are
+adapted from the author's OnyxAxis homepage (https://onyxaxis.org/).
 
 The navigation icons are from Lucide v1.94.0 (https://lucide.dev).
 Lucide and Feather copyright and license notices are included in obsidian.js.

@@ -188,12 +188,13 @@ async function run() {
 		toggle.click();
 		for (let j = 0; j < 1 + i % 4; j++) {
 			await paint();
+			check(Math.abs(box(content).top - box(nav).top) < 1 && Math.abs(box(content).bottom - box(nav).bottom) < 1, '侧栏伸缩时两栏高度不一致');
 			check(box(content).left >= box(nav).right - 1, '侧栏动画遮住正文');
 			check(Math.abs(box(find('header')).left) < 1 && nav.clientWidth >= 220, '顶栏或侧栏抖动');
 		}
 	}
 	await Promise.all(nav.getAnimations().map(animation => animation.finished));
-	check(!nav.inert && Math.abs(box(nav).left) < 1, '反复伸缩后左栏未展开');
+	check(!nav.inert && Math.abs(box(nav).left - parseFloat(getComputedStyle(nav).left)) < 1 && box(content).left >= box(nav).right + 13, '反复伸缩后左栏未展开');
 	for (let i = 0; i < 12; i++) {
 		await resize(390, 760);
 		for (let j = 0; j < 4; j++) {

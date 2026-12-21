@@ -11,7 +11,7 @@
 	if (window.__obsidianControlCenter) return;
 	window.__obsidianControlCenter = true;
 
-	var VERSION = "1.2.1";
+	var VERSION = "1.3.0";
 	var GITHUB = "https://github.com/OnyxAxisOwO/Obsidian-Theme";
 
 	var root = document.documentElement;
@@ -93,20 +93,17 @@
 			"--ob-on-accent": dark ? "#0a0a0a" : "#ffffff"
 		};
 		if (global) {
-			/* The surface ladder, in the order it nests. Light mode steps DOWN in
-			   lightness as you nest (page → card → nested → field), dark mode steps
-			   UP — the same tone hierarchy obsidian.css documents, so a seeded
-			   palette separates containers exactly like the monochrome default. */
-			v["--ob-bg"] = hslc(h, sN, dark ? 0.07 : 0.97);
-			v["--ob-card"] = hslc(h, sN, dark ? 0.11 : 1.00);
-			v["--ob-card-2"] = hslc(h, sN, dark ? 0.14 : 0.945);
-			v["--ob-card-strong"] = hslc(h, sN, dark ? 0.18 : 1.00);
-			v["--ob-bar"] = "hsla(" + Math.round(h) + ", " + Math.round(sN * 100) + "%, " + (dark ? 7 : 98) + "%, 0.82)";
-			v["--ob-elevated"] = hslc(h, sN, dark ? 0.16 : 1.00);
+			/* Preserve the page / panel / raised card contrast when tinted. */
+			v["--ob-bg"] = hslc(h, sN, dark ? 0.11 : 0.975);
+			v["--ob-card"] = hslc(h, sN, dark ? 0.18 : 1.00);
+			v["--ob-card-2"] = hslc(h, sN, dark ? 0.14 : 0.93);
+			v["--ob-card-strong"] = hslc(h, sN, dark ? 0.205 : 1.00);
+			v["--ob-bar"] = "hsla(" + Math.round(h) + ", " + Math.round(sN * 100) + "%, " + (dark ? 11 : 98) + "%, 0.86)";
+			v["--ob-elevated"] = hslc(h, sN, dark ? 0.19 : 1.00);
 			v["--ob-hairline"] = hslc(h, sV, dark ? 0.22 : 0.90);
 			v["--ob-hairline-strong"] = hslc(h, sV, dark ? 0.31 : 0.80);
-			v["--ob-fill"] = hslc(h, sN, dark ? 0.165 : 0.93);
-			v["--ob-fill-hover"] = hslc(h, sN, dark ? 0.20 : 0.90);
+			v["--ob-fill"] = hslc(h, sN, dark ? 0.23 : 0.915);
+			v["--ob-fill-hover"] = hslc(h, sN, dark ? 0.25 : 0.88);
 			v["--ob-text"] = hslc(h, sN, dark ? 0.92 : 0.10);
 			v["--ob-text-2"] = hslc(h, sV, dark ? 0.80 : 0.30);
 			v["--ob-text-3"] = hslc(h, sV, dark ? 0.69 : 0.40);
@@ -319,7 +316,7 @@
 	 *
 	 * ---
 	 *
-	 * The following icons are derived from Feather: chevron-down, log-out, menu, x.
+	 * The following icons are derived from Feather: chevron-down, log-out, menu, search, x.
 	 *
 	 * The MIT License (MIT) (for the icons listed above)
 	 *
@@ -344,6 +341,7 @@
 	 * SOFTWARE.
 	 */
 	var ICONS = {
+		search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
 		panel: '<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" />',
 		menu: '<path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" />',
 		close: '<path d="M18 6 6 18" /><path d="m6 6 12 12" />',
@@ -718,18 +716,68 @@
 		var name = sidebar.getAttribute("aria-label");
 		var drawer = el("dialog", { id: "ob-drawer", "aria-label": name });
 		var dismiss = closeButton(drawer);
+		// Keep the on-screen keyboard closed until the search field is tapped.
+		dismiss.setAttribute("autofocus", "");
+		var search = el("input", { type: "search", placeholder: "搜索菜单", "aria-label": "搜索菜单",
+			autocomplete: "off", spellcheck: "false", "aria-controls": "topmenu" });
+		var empty = el("div", { "class": "ob-nav-empty", role: "status", hidden: "", text: "未找到匹配的菜单" });
 		drawer.appendChild(el("div", { "class": "ob-panel-head" }, [
-			el("strong", { text: name }), dismiss
+			el("label", { "class": "ob-nav-search" }, [icon("search"), search]), dismiss
 		]));
+		drawer.appendChild(empty);
 		sidebar.after(drawer);
-		// A close event can arrive after rotation has restored the desktop view.
-		bindDialog(drawer, renderSidebar);
 
 		var groups = menu.querySelectorAll(":scope > li > button");
-		function expand(group) {
+		var beforeSearch;
+		function filterMenu() {
+			var query = search.value.trim().toLowerCase();
+			// undefined means no filter. null means the user had closed every group.
+			if (!query && beforeSearch === undefined) return;
+			if (beforeSearch === undefined)
+				beforeSearch = menu.querySelector('button[aria-expanded="true"]');
+
+			var found = false;
+			Array.from(menu.children).forEach(function (item) {
+				var control = item.firstElementChild;
+				var match = control.textContent.toLowerCase().includes(query);
+				var visible = match;
+				item.querySelectorAll("ul > li").forEach(function (row) {
+					row.hidden = !match && !row.textContent.toLowerCase().includes(query);
+					if (!row.hidden) visible = true;
+				});
+				item.hidden = !visible;
+				if (visible) found = true;
+			});
+			empty.hidden = found;
+			expand(query ? null : beforeSearch, false, !!query);
+			if (!query) beforeSearch = undefined;
+			sidebar.scrollTop = 0;
+		}
+		function clearSearch() {
+			search.value = "";
+			if (beforeSearch !== undefined) filterMenu();
+		}
+		search.addEventListener("input", filterMenu);
+		// Keep the results in place during the exit, then reset on next open.
+		bindDialog(drawer, renderSidebar);
+
+		var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+		function expand(group, animate, matches) {
+			var motion = animate && !reducedMotion.matches && !root.hasAttribute("data-reduce-motion");
 			groups.forEach(function (button) {
-				button.setAttribute("aria-expanded", String(button === group));
-				button.nextElementSibling.hidden = button !== group;
+				var list = button.nextElementSibling;
+				var open = matches ? !button.parentElement.hidden : button === group;
+				if (button.getAttribute("aria-expanded") === String(open)) return;
+
+				// Retarget from the current frame, not the previous destination.
+				var start = motion && { height: list.getBoundingClientRect().height + "px", opacity: getComputedStyle(list).opacity };
+				list.getAnimations().forEach(function (animation) { animation.cancel(); });
+				button.setAttribute("aria-expanded", String(open));
+				list.hidden = list.inert = !open;
+				if (motion) {
+					list.animate([start, { height: (open ? list.scrollHeight : 0) + "px", opacity: open ? 1 : 0 }],
+						{ duration: 300, easing: getComputedStyle(root).getPropertyValue("--ob-spring").trim() });
+				}
 			});
 		}
 		function reflectPage() {
@@ -748,19 +796,25 @@
 			control.setAttribute("aria-controls", list.id);
 			control.appendChild(icon("chevron"));
 			control.addEventListener("click", function () {
-				expand(list.hidden ? control : null);
+				var filtering = beforeSearch !== undefined;
+				clearSearch();
+				expand(filtering || list.hidden ? control : null, true);
 				control.scrollIntoView({ block: "nearest" });
 			});
 		});
 		reflectPage();
-		menu.addEventListener("obsidian-page-change", reflectPage);
+		menu.addEventListener("obsidian-page-change", function () {
+			if (drawer.open) drawer.close();
+			clearSearch();
+			reflectPage();
+		});
 		menu.addEventListener("click", function (event) {
 			if (drawer.open && event.target.closest("a")) drawer.close();
 		});
 		menu.addEventListener("keydown", function (event) {
 			if (event.key !== "Escape" || drawer.open) return;
 			var button = menu.querySelector('button[aria-expanded="true"]');
-			if (button) { expand(null); button.focus(); }
+			if (button) { expand(null, true); button.focus(); }
 		});
 
 		function renderSidebar() {
@@ -770,6 +824,8 @@
 			if (!compact.matches && sidebar.parentNode === drawer) drawer.before(sidebar);
 			document.body.classList.toggle("ob-desktop-nav", !compact.matches);
 			sidebar.inert = !compact.matches && collapsed;
+			toggle.setAttribute("aria-controls", compact.matches ? drawer.id : sidebar.id);
+			toggle.setAttribute("aria-haspopup", compact.matches ? "dialog" : "false");
 			toggle.setAttribute("aria-expanded", String(compact.matches ? drawer.open : !collapsed));
 			toggle.title = compact.matches ? name : collapsed ? "展开侧栏" : "收起侧栏";
 			toggle.setAttribute("aria-label", toggle.title);
@@ -778,10 +834,12 @@
 		function changeLayout() {
 			document.body.classList.remove("ob-nav-motion");
 			if (drawer.open) drawer.close();
+			clearSearch();
 			renderSidebar();
 		}
 		toggle.addEventListener("click", function () {
 			if (compact.matches) {
+				clearSearch();
 				drawer.showModal();
 				toggle.setAttribute("aria-expanded", "true");
 				return;

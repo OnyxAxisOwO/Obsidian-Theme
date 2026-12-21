@@ -53,6 +53,7 @@ async function run() {
 	const drawer = find("#ob-drawer");
 	const sidebar = find("#ob-sidebar");
 	const routes = all("#topmenu [data-route]");
+	const panel = find("#maincontent");
 	const widths = [320, 375, 390, 600, 680, 681, 768, 920, 921, 1024, 1440];
 
 	check(routes.length >= 13, "预览缺少菜单项");
@@ -64,6 +65,9 @@ async function run() {
 		if (mobile) {
 			toggle.click();
 			check(drawer.open && fits(sidebar), "抽屉未展开或横向溢出");
+			const bounds = drawer.getBoundingClientRect();
+			check(bounds.left >= 10 && bounds.right <= width - 10 && bounds.bottom < frame.height, "菜单卡片未留出边距");
+			check(frame.contentDocument.activeElement !== find("#ob-drawer input"), "抽屉打开时触发了输入框");
 			const button = find('[data-section="network"] button');
 			for (let i = 0; i < 10; i++) button.click();
 			find('[data-section="system"] button').click();
@@ -82,7 +86,20 @@ async function run() {
 			const page = link.dataset.route;
 			check(!drawer.open, "跳转后未关闭抽屉");
 			check(find('#topmenu [aria-current="page"]') === link, page + " 高亮错误");
-			check(find("#maincontent").children.length, page + " 页面为空");
+			check(find("#view").children.length, page + " 页面为空");
+			if (!mobile) {
+				const rail = sidebar.getBoundingClientRect();
+				const main = panel.getBoundingClientRect();
+				check(Math.abs(main.top - rail.top) < 1 && Math.abs(main.bottom - rail.bottom) < 1, page + " 左右面板上下边缘不齐");
+				check(find("html").scrollHeight === frame.contentWindow.innerHeight, page + " 出现整页滚动");
+				check(panel.scrollTop === 0, page + " 切换后没有回到顶部");
+				if (page === "overview") {
+					const navTop = sidebar.scrollTop;
+					panel.scrollTop = panel.scrollHeight;
+					check(panel.scrollTop > 0 && !frame.contentWindow.scrollY && sidebar.scrollTop === navTop, "右栏未独立滚动");
+					check(find("footer").getBoundingClientRect().bottom <= main.bottom + 1, "面板页脚不可达");
+				}
+			}
 			if (page === "interfaces") {
 				find('[data-tab="WAN"]').click();
 				check(all(".tabpane:not([hidden])").length === 1 && find('[data-pane="WAN"]').offsetHeight, "WAN 标签切换失败");
@@ -124,21 +141,42 @@ async function run() {
 	check(find("#wide").scrollWidth > find("#wide").clientWidth && find("#wide th").offsetWidth, "无标签表格丢失标题或不能滚动");
 	checkLayout("LuCI");
 	find("#ob-nav-toggle").click();
-	find('[data-section="services"] button').click();
+	const services = find('[data-section="services"] button');
+	const height = services.offsetHeight;
+	services.click();
 	const nav = find("#ob-sidebar");
+	await tick();
+	check(services.offsetHeight === height, "展开长菜单时分组按钮被拉伸");
+	await Promise.all(services.nextElementSibling.getAnimations().map(animation => animation.finished));
 	check(nav.scrollHeight > nav.clientHeight && fits(nav), "长菜单无法独立滚动");
+	const search = find('#ob-drawer input[type="search"]');
+	function filter(value) {
+		search.value = value;
+		search.dispatchEvent(new Event("input"));
+	}
+	filter("  SPACES33 ");
+	check(all('#topmenu ul > li:not([hidden])').length === 1 && find('#topmenu ul > li:not([hidden])').textContent.endsWith('33'), "菜单搜索命中错误");
+	filter("no-results");
+	check(!find(".ob-nav-empty").hidden, "搜索无结果时缺少反馈");
+	filter("");
+	filter("   ");
+	check(!services.nextElementSibling.hidden && nav.scrollHeight > nav.clientHeight, "清空搜索后分组状态丢失");
+	filter("接口");
 	find("#ob-drawer .ob-panel-close").click();
 	frame.height = 430;
 	await resize(956);
 	check(frame.contentWindow.innerHeight === 430, "横屏测试高度错误");
 	check(find("#ob-drawer").contains(nav) && !find("#ob-drawer").open, "横屏手机未使用抽屉");
 	find("#ob-nav-toggle").click();
+	check(!search.value && !services.nextElementSibling.hidden, "重新打开菜单后仍保留上一次的筛选");
 	check(nav.scrollHeight > nav.clientHeight && fits(nav), "横屏时长菜单无法滚动");
+	filter("spaces33");
 	frame.height = 700;
 	await resize(1024);
 	if (nav.inert) find("#ob-nav-toggle").click();
 	await tick();
 	check(nav.parentNode === find("body") && nav.offsetWidth > 0 && !nav.inert, "切回桌面后菜单不可见");
+	check(!find("#topmenu li[hidden]"), "手机菜单搜索影响桌面导航");
 	checkLayout("LuCI");
 	report.textContent = widths.length + " 种宽度 · " + routes.length + " 个页面 · " + checks + " 项检查\n" +
 		(failures.length ? "失败 " + failures.length + "\n" + failures.join("\n") : "全部通过");

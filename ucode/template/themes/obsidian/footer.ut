@@ -3,7 +3,6 @@
  Licensed to the public under the Apache License 2.0.
 -#}
 		{% if (!blank_page): %}
-		</div>
 		<footer>
 			<span>
 				Powered by
@@ -19,6 +18,7 @@
 			</span>
 			<ul class="breadcrumb pull-right" id="modemenu" style="display:none"></ul>
 		</footer>
+		</div>
 		<script>L.require('menu-obsidian')</script>
 		{% endif %}
 	</body>
